@@ -1,0 +1,61 @@
+{
+  "name": "CrimeTrend",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Title of the crime trend"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "scam",
+        "hijacking",
+        "human_trafficking",
+        "cyber_attack",
+        "phishing",
+        "identity_theft",
+        "robbery",
+        "fraud"
+      ],
+      "description": "Category of crime"
+    },
+    "description": {
+      "type": "string",
+      "description": "Detailed description of the trend"
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "description": "Severity level"
+    },
+    "location": {
+      "type": "string",
+      "description": "Area or region affected"
+    },
+    "source": {
+      "type": "string",
+      "description": "Source of the information"
+    },
+    "reported_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Number of reported incidents"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether this trend is currently active"
+    }
+  },
+  "required": [
+    "title",
+    "category",
+    "severity"
+  ]
+}

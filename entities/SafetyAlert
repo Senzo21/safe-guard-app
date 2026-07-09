@@ -1,0 +1,56 @@
+{
+  "name": "SafetyAlert",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Alert title"
+    },
+    "description": {
+      "type": "string",
+      "description": "Alert description"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "scam",
+        "hijacking",
+        "human_trafficking",
+        "cyber_attack",
+        "phishing",
+        "general",
+        "robbery"
+      ],
+      "description": "Alert category"
+    },
+    "urgency": {
+      "type": "string",
+      "enum": [
+        "info",
+        "warning",
+        "urgent",
+        "emergency"
+      ],
+      "description": "Urgency level"
+    },
+    "location": {
+      "type": "string",
+      "description": "Affected area"
+    },
+    "upvotes": {
+      "type": "number",
+      "default": 0,
+      "description": "Community upvotes"
+    },
+    "verified": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether alert is verified"
+    }
+  },
+  "required": [
+    "title",
+    "category",
+    "urgency"
+  ]
+}

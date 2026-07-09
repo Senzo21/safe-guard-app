@@ -1,0 +1,51 @@
+{
+  "name": "ThreatReport",
+  "type": "object",
+  "properties": {
+    "content_type": {
+      "type": "string",
+      "enum": [
+        "email",
+        "sms",
+        "phone_call",
+        "url",
+        "social_media",
+        "whatsapp"
+      ],
+      "description": "Type of suspicious content"
+    },
+    "content": {
+      "type": "string",
+      "description": "The suspicious content submitted for analysis"
+    },
+    "threat_level": {
+      "type": "string",
+      "enum": [
+        "safe",
+        "suspicious",
+        "dangerous",
+        "critical"
+      ],
+      "description": "AI-determined threat level"
+    },
+    "analysis": {
+      "type": "string",
+      "description": "AI analysis details"
+    },
+    "threat_indicators": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "List of threat indicators found"
+    },
+    "recommendation": {
+      "type": "string",
+      "description": "Safety recommendation"
+    }
+  },
+  "required": [
+    "content_type",
+    "content"
+  ]
+}
