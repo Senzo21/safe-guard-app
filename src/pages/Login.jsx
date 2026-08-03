@@ -1,13 +1,23 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { base44 } from "@/api/base44Client";
+import { GoogleAuthProvider, signInWithEmailAndPassword, signInWithPopup } from "firebase/auth";
+import { auth } from "@/api/firebase";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LogIn, Mail, Lock, Loader2 } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
-import { appParams } from "@/lib/app-params";
+
+const getAuthErrorMessage = (error) => {
+  if (error?.code === "auth/configuration-not-found") {
+    return "Google sign-in has not been enabled for this Firebase project yet. Enable the Google provider in Firebase Authentication, then try again.";
+  }
+  if (error?.code === "auth/unauthorized-domain") {
+    return "This domain is not authorized for Google sign-in. Add localhost or your deployed domain in Firebase Authentication settings.";
+  }
+  return error?.message || "Unable to sign in";
+};
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -20,25 +30,26 @@ export default function Login() {
     setError("");
     setLoading(true);
     try {
-      if (!appParams.appId) {
-        window.location.href = "/";
-        return;
-      }
-      await base44.auth.loginViaEmailPassword(email, password);
+      await signInWithEmailAndPassword(auth, email, password);
       window.location.href = "/";
     } catch (err) {
-      setError(err.message || "Invalid email or password");
+      setError(getAuthErrorMessage(err));
     } finally {
       setLoading(false);
     }
   };
 
-  const handleGoogle = () => {
-    if (!appParams.appId) {
+  const handleGoogle = async () => {
+    setError("");
+    setLoading(true);
+    try {
+      await signInWithPopup(auth, new GoogleAuthProvider());
       window.location.href = "/";
-      return;
+    } catch (err) {
+      setError(getAuthErrorMessage(err));
+    } finally {
+      setLoading(false);
     }
-    base44.auth.loginWithProvider("google", "/");
   };
 
   return (
@@ -110,7 +121,7 @@ export default function Login() {
               id="password"
               type="password"
               autoComplete="current-password"
-              placeholder="••••••••"
+              placeholder="Password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="pl-10 h-12"

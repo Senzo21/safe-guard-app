@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { base44 } from "@/api/base44Client";
+import { firestoreApi } from "@/api/firestore";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import { appParams } from "@/lib/app-params";
 import { demoAlerts } from "@/lib/demo-data";
 
 const urgencyConfig = {
@@ -28,59 +27,33 @@ export default function SafetyAlerts() {
   const [showDialog, setShowDialog] = useState(false);
   const [filter, setFilter] = useState("all");
   const [newAlert, setNewAlert] = useState({ title: "", description: "", category: "general", urgency: "warning", location: "" });
-  const [localAlerts, setLocalAlerts] = useState(demoAlerts);
   const queryClient = useQueryClient();
 
   const { data: alerts = [], isLoading } = useQuery({
     queryKey: ["safety-alerts"],
-    queryFn: () => base44.entities.SafetyAlert.list("-created_date", 50),
-    initialData: [],
-    enabled: Boolean(appParams.appId),
+    queryFn: () => firestoreApi.safetyAlerts.list(50),
+    initialData: demoAlerts,
+    refetchInterval: 1000 * 60 * 5,
+    staleTime: 1000 * 60,
   });
 
   const createMutation = useMutation({
     mutationFn: (data) => {
-      if (!appParams.appId) {
-        return {
-          ...data,
-          id: `local-alert-${Date.now()}`,
-          verified: false,
-          upvotes: 0,
-          created_date: new Date().toISOString(),
-        };
-      }
-      return base44.entities.SafetyAlert.create(data);
+      return firestoreApi.safetyAlerts.create({ ...data, verified: false, upvotes: 0 });
     },
     onSuccess: (createdAlert) => {
-      if (!appParams.appId) {
-        setLocalAlerts((current) => [createdAlert, ...current]);
-      } else {
-        queryClient.invalidateQueries({ queryKey: ["safety-alerts"] });
-      }
+      queryClient.invalidateQueries({ queryKey: ["safety-alerts"] });
       setShowDialog(false);
       setNewAlert({ title: "", description: "", category: "general", urgency: "warning", location: "" });
     },
   });
 
   const upvoteMutation = useMutation({
-    mutationFn: ({ id, currentUpvotes }) => {
-      if (!appParams.appId) {
-        return { id, upvotes: (currentUpvotes || 0) + 1 };
-      }
-      return base44.entities.SafetyAlert.update(id, { upvotes: (currentUpvotes || 0) + 1 });
-    },
-    onSuccess: (updatedAlert) => {
-      if (!appParams.appId) {
-        setLocalAlerts((current) =>
-          current.map((alert) => alert.id === updatedAlert.id ? { ...alert, upvotes: updatedAlert.upvotes } : alert)
-        );
-      } else {
-        queryClient.invalidateQueries({ queryKey: ["safety-alerts"] });
-      }
-    },
+    mutationFn: ({ id }) => firestoreApi.safetyAlerts.upvote(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["safety-alerts"] }),
   });
 
-  const displayAlerts = appParams.appId && alerts.length ? alerts : localAlerts;
+  const displayAlerts = alerts.length ? alerts : demoAlerts;
   const filteredAlerts = filter === "all" ? displayAlerts : displayAlerts.filter(a => a.urgency === filter);
 
   return (

@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { base44 } from "@/api/base44Client";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { firestoreApi } from "@/api/firestore";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -12,7 +12,6 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { demoTrends } from "@/lib/demo-data";
-import { appParams } from "@/lib/app-params";
 import { fetchRealTimeIntel } from "@/lib/intel-sources";
 
 const categories = [
@@ -45,82 +44,46 @@ const categoryIcons = {
   robbery: AlertCircle,
 };
 
-const toPersistedTrend = (trend) => ({
-  title: trend.title,
-  category: trend.category,
-  description: trend.description,
-  severity: trend.severity,
-  location: trend.location,
-  reported_count: trend.reported_count,
-  source: trend.source,
-  is_active: trend.is_active !== false,
-});
-
 export default function CrimeTrends() {
   const [activeCategory, setActiveCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTrend, setSelectedTrend] = useState(null);
   const [localTrends, setLocalTrends] = useState(demoTrends);
   const [latestIntelMessage, setLatestIntelMessage] = useState("");
-  const queryClient = useQueryClient();
 
   const { data: trends = [], isLoading } = useQuery({
     queryKey: ["crime-trends"],
-    queryFn: () => base44.entities.CrimeTrend.list("-created_date", 50),
+    queryFn: () => firestoreApi.crimeTrends.list(50),
     initialData: [],
-    enabled: Boolean(appParams.appId),
+    refetchInterval: 1000 * 60 * 5,
+    staleTime: 1000 * 60,
   });
 
   const fetchLatestMutation = useMutation({
     mutationFn: async () => {
       const realTimeIntel = await fetchRealTimeIntel();
 
-      if (!appParams.appId) {
-        return { ...realTimeIntel, mode: "open-source" };
-      }
-
-      if (realTimeIntel.trends.length) {
-        await base44.entities.CrimeTrend.bulkCreate(realTimeIntel.trends.map(toPersistedTrend));
-      }
-
       return {
+        ...realTimeIntel,
         trends: realTimeIntel.trends,
-        errors: realTimeIntel.errors,
-        fetchedAt: realTimeIntel.fetchedAt,
-        mode: "connected",
       };
     },
     onSuccess: (result) => {
       const generatedTrends = typeof result === "object" && result && Array.isArray(result.trends) ? result.trends : [];
 
-      if (!appParams.appId) {
-        setLocalTrends(generatedTrends);
-        setLatestIntelMessage(
-          result.sourceMode === "fallback"
-            ? `Live sources are unavailable, so ${generatedTrends.length} validated baseline trend briefs were loaded.`
-            : result.sourceMode === "mixed"
-              ? `Fetched live source signals and filled missing categories with validated baseline briefs.`
-            : `Fetched ${generatedTrends.length} live open-source trend briefs. Validate field reports before public action.`
-        );
-      } else {
-        queryClient.invalidateQueries({ queryKey: ["crime-trends"] });
-        setLatestIntelMessage(
-          result.sourceMode === "fallback"
-            ? "Live sources are unavailable, so validated baseline trend briefs were saved."
-            : result.sourceMode === "mixed"
-              ? "Live source signals were saved with baseline briefs for missing categories."
-            : generatedTrends.length
-              ? "Latest verified trend briefs were fetched and saved."
-              : "Fetch completed, but no trends were returned."
-        );
-      }
+      setLocalTrends(generatedTrends);
+      setLatestIntelMessage(
+        result.sourceMode === "fallback" ? "Live sources are unavailable, so validated baseline trend briefs are being shown." :
+          result.sourceMode === "mixed" ? "Live source signals loaded, with baseline briefs filling any gaps." :
+            generatedTrends.length ? `Loaded ${generatedTrends.length} current intelligence briefs. The scheduled Firebase worker publishes verified alerts.` : "Fetch completed, but no trends were returned."
+      );
     },
     onError: (error) => {
-      setLatestIntelMessage(error?.message || "Latest intel fetch failed. Check your internet connection, source availability, and Base44 settings.");
+      setLatestIntelMessage(error?.message || "Latest intel fetch failed. Check your internet connection and Firebase settings.");
     },
   });
 
-  const displayTrends = appParams.appId && trends.length ? trends : localTrends;
+  const displayTrends = trends.length ? trends : localTrends;
   const filteredTrends = displayTrends.filter(trend => {
     const matchCategory = activeCategory === "all" || trend.category === activeCategory;
     const matchSearch = !searchQuery || 

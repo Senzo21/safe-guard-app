@@ -1,5 +1,19 @@
 export const demoAlerts = [
   {
+    id: "demo-alert-0",
+    title: "Government warns South Africans about fake overseas job offers",
+    description: "Authorities say organised crime syndicates are using fake overseas job offers to lure residents into scam compounds in Myanmar and other exploitative situations. Verify recruiters, avoid upfront fees, and report suspicious travel plans immediately.",
+    category: "human_trafficking",
+    urgency: "urgent",
+    location: "South Africa / Myanmar",
+    verified: true,
+    upvotes: 84,
+    created_date: "2025-03-28T07:14:00+02:00",
+    source: "eNCA",
+    source_url: "https://www.enca.com/top-stories/human-trafficking-23-south-africans-rescued-myanmar-return-home",
+    published_at: "2025-03-28T07:14:00+02:00",
+  },
+  {
     id: "demo-alert-1",
     title: "Banking OTP vishing calls reported",
     description: "Callers are impersonating bank fraud teams and asking residents to read one-time PINs over the phone.",

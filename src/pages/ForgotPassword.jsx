@@ -1,12 +1,12 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { base44 } from "@/api/base44Client";
+import { sendPasswordResetEmail } from "firebase/auth";
+import { auth } from "@/api/firebase";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Mail, ArrowLeft, Loader2 } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
-import { appParams } from "@/lib/app-params";
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
@@ -17,9 +17,7 @@ export default function ForgotPassword() {
     e.preventDefault();
     setLoading(true);
     try {
-      if (appParams.appId) {
-        await base44.auth.resetPasswordRequest(email);
-      }
+      await sendPasswordResetEmail(auth, email, { url: `${window.location.origin}/login` });
     } catch {
       // Always show success regardless
     } finally {

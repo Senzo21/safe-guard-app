@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /safetyAlerts/{alertId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.verified == false;
+      allow update: if request.auth != null && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['upvotes']) && request.resource.data.upvotes == resource.data.upvotes + 1;
+    }
+    match /crimeTrends/{trendId} { allow read: if request.auth != null; }
+    match /threatReports/{reportId} { allow read, create: if request.auth != null; }
+    match /users/{userId}/notificationTokens/{tokenId} { allow read, write: if request.auth != null && request.auth.uid == userId; }
+  }
+}

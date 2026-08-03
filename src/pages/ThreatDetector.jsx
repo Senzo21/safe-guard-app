@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { firestoreApi } from "@/api/firestore";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
@@ -12,7 +12,6 @@ import {
 import { cn } from "@/lib/utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { demoThreatReports } from "@/lib/demo-data";
-import { appParams } from "@/lib/app-params";
 import { analyzeThreatContent } from "@/lib/threat-analysis";
 
 const contentTypes = [
@@ -35,25 +34,19 @@ export default function ThreatDetector() {
   const [contentType, setContentType] = useState("email");
   const [content, setContent] = useState("");
   const [result, setResult] = useState(null);
-  const [localHistory, setLocalHistory] = useState([]);
   const queryClient = useQueryClient();
 
   const { data: history = [] } = useQuery({
     queryKey: ["threat-reports"],
-    queryFn: () => base44.entities.ThreatReport.list("-created_date", 10),
+    queryFn: () => firestoreApi.threatReports.list(10),
     initialData: [],
-    enabled: Boolean(appParams.appId),
   });
 
   const analyzeMutation = useMutation({
     mutationFn: async () => {
       const analysis = analyzeThreatContent({ content, contentType });
 
-      if (!appParams.appId) {
-        return analysis;
-      }
-
-      await base44.entities.ThreatReport.create({
+      await firestoreApi.threatReports.create({
         content_type: contentType,
         content: content.substring(0, 500),
         threat_level: analysis.threat_level,
@@ -66,22 +59,11 @@ export default function ThreatDetector() {
     },
     onSuccess: (data) => {
       setResult(data);
-      if (!appParams.appId) {
-        setLocalHistory((current) => [
-          {
-            id: `local-report-${Date.now()}`,
-            content_type: contentType,
-            content: content.substring(0, 500),
-            threat_level: data.threat_level,
-          },
-          ...current,
-        ].slice(0, 10));
-      }
       queryClient.invalidateQueries({ queryKey: ["threat-reports"] });
     },
   });
 
-  const displayHistory = appParams.appId && history.length ? history : [...localHistory, ...demoThreatReports].slice(0, 10);
+  const displayHistory = history.length ? history : demoThreatReports;
   const ThreatIcon = result ? threatLevelConfig[result.threat_level]?.icon : Scan;
 
   return (
