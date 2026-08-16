@@ -91,7 +91,26 @@
   }
   body {
     @apply bg-background text-foreground font-body;
+    min-width: 320px;
+    overflow-x: hidden;
   }
+}
+
+.leaflet-container {
+  background: hsl(220 18% 7%);
+  font-family: var(--font-body);
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: hsl(220 18% 9%);
+  color: hsl(var(--foreground));
+}
+
+.leaflet-popup-content {
+  margin: 12px 14px;
+  font-size: 12px;
+  line-height: 1.45;
 }
 
 /* Custom scrollbar */

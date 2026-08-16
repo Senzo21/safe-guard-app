@@ -21,10 +21,9 @@ export default function AppLayout() {
         <Sidebar />
         <MobileNav />
         <main
-          className="pb-20 md:pb-0"
+          className="min-w-0 min-h-screen overflow-x-hidden pb-28 transition-all duration-300 md:pb-0"
           style={{
             marginLeft: isMobile ? 0 : (collapsed ? 72 : 260),
-            transition: "margin-left 0.3s ease-in-out"
           }}
         >
           <Outlet />
