@@ -4,11 +4,11 @@ import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
 const actions = [
-  { path: "/threat-detector", label: "Scan Threat", icon: Scan, color: "bg-primary/10 text-primary hover:bg-primary/20" },
-  { path: "/alerts", label: "Report Alert", icon: AlertTriangle, color: "bg-warning/10 text-warning hover:bg-warning/20" },
-  { path: "/threat-map", label: "View Map", icon: Map, color: "bg-accent/10 text-accent hover:bg-accent/20" },
-  { path: "/safety-guides", label: "Guides", icon: BookOpen, color: "bg-success/10 text-success hover:bg-success/20" },
-  { path: "/emergency", label: "Emergency", icon: Phone, color: "bg-destructive/10 text-destructive hover:bg-destructive/20" },
+  { path: "/threat-detector", label: "Scan Threat", icon: Scan, color: "border-primary/25 text-primary hover:border-primary/50", iconColor: "bg-primary/10" },
+  { path: "/alerts", label: "Report Alert", icon: AlertTriangle, color: "border-warning/25 text-warning hover:border-warning/50", iconColor: "bg-warning/10" },
+  { path: "/threat-map", label: "View Map", icon: Map, color: "border-accent/25 text-accent hover:border-accent/50", iconColor: "bg-accent/10" },
+  { path: "/safety-guides", label: "Guides", icon: BookOpen, color: "border-success/25 text-success hover:border-success/50", iconColor: "bg-success/10" },
+  { path: "/emergency", label: "Emergency", icon: Phone, color: "border-destructive/25 text-destructive hover:border-destructive/50", iconColor: "bg-destructive/10" },
 ];
 
 export default function QuickActions() {
@@ -24,12 +24,12 @@ export default function QuickActions() {
           <Link
             to={action.path}
             className={cn(
-              "flex flex-col items-center gap-2 p-3 rounded-xl transition-all duration-200",
+              "flex flex-col items-center gap-2 rounded-lg border bg-card p-3 shadow-sm transition-colors duration-200",
               action.color
             )}
           >
-            <action.icon className="w-5 h-5" />
-            <span className="text-[10px] font-medium text-center">{action.label}</span>
+            <span className={cn("grid h-9 w-9 place-items-center rounded-md border border-current/15", action.iconColor)}><action.icon className="h-4 w-4" /></span>
+            <span className="text-center text-[10px] font-semibold">{action.label}</span>
           </Link>
         </motion.div>
       ))}

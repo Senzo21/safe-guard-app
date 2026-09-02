@@ -98,11 +98,11 @@ export default function ThreatDetector() {
                     className={cn(
                       "flex flex-col items-center gap-1.5 p-3 rounded-lg border transition-all text-xs font-medium",
                       contentType === type.value
-                        ? "border-primary bg-primary/10 text-primary"
-                        : "border-border bg-secondary/30 text-muted-foreground hover:bg-secondary"
+                        ? "border-primary bg-primary text-primary-foreground shadow-sm shadow-primary/20"
+                        : "border-border bg-secondary/30 text-muted-foreground hover:border-primary/35 hover:bg-primary/5"
                     )}
                   >
-                    <type.icon className="w-4 h-4" />
+                    <type.icon className={cn("h-4 w-4", contentType === type.value ? "text-primary-foreground" : "text-primary")} />
                     {type.label}
                   </button>
                 ))}

@@ -7,14 +7,14 @@ import {
 import { cn } from "@/lib/utils";
 
 const emergencyContacts = [
-  { name: "Police Emergency", number: "10111", icon: Shield, color: "from-primary/20 to-primary/5", description: "Report crimes, emergencies, and suspicious activity" },
-  { name: "Ambulance / Medical", number: "10177", icon: Cross, color: "from-success/20 to-success/5", description: "Medical emergencies and ambulance services" },
-  { name: "Fire Department", number: "10177", icon: Flame, color: "from-destructive/20 to-destructive/5", description: "Fire emergencies and rescue operations" },
-  { name: "Gender-Based Violence", number: "0800 428 428", icon: Heart, color: "from-accent/20 to-accent/5", description: "GBV command centre - 24/7 support line" },
-  { name: "Human Trafficking Hotline", number: "0800 222 777", icon: Users, color: "from-warning/20 to-warning/5", description: "Report suspected human trafficking cases" },
-  { name: "Childline SA", number: "116", icon: ShieldCheck, color: "from-primary/20 to-primary/5", description: "Child abuse, neglect, and exploitation" },
-  { name: "Cybercrime Reporting", number: "0860 101 948", icon: Globe, color: "from-accent/20 to-accent/5", description: "Report online fraud, hacking, and cyber crimes" },
-  { name: "Crime Stop (Anonymous)", number: "08600 10111", icon: AlertTriangle, color: "from-warning/20 to-warning/5", description: "Report crime anonymously - tip-off line" },
+  { name: "Police Emergency", number: "10111", icon: Shield, color: "bg-primary text-primary-foreground", description: "Report crimes, emergencies, and suspicious activity" },
+  { name: "Ambulance / Medical", number: "10177", icon: Cross, color: "bg-success text-primary-foreground", description: "Medical emergencies and ambulance services" },
+  { name: "Fire Department", number: "10177", icon: Flame, color: "bg-destructive text-primary-foreground", description: "Fire emergencies and rescue operations" },
+  { name: "Gender-Based Violence", number: "0800 428 428", icon: Heart, color: "bg-accent text-accent-foreground", description: "GBV command centre - 24/7 support line" },
+  { name: "Human Trafficking Hotline", number: "0800 222 777", icon: Users, color: "bg-warning text-primary-foreground", description: "Report suspected human trafficking cases" },
+  { name: "Childline SA", number: "116", icon: ShieldCheck, color: "bg-primary text-primary-foreground", description: "Child abuse, neglect, and exploitation" },
+  { name: "Cybercrime Reporting", number: "0860 101 948", icon: Globe, color: "bg-accent text-accent-foreground", description: "Report online fraud, hacking, and cyber crimes" },
+  { name: "Crime Stop (Anonymous)", number: "08600 10111", icon: AlertTriangle, color: "bg-warning text-primary-foreground", description: "Report crime anonymously - tip-off line" },
 ];
 
 const safetyTips = [
@@ -75,7 +75,7 @@ export default function Emergency() {
               transition={{ delay: i * 0.06 }}
               className="rounded-xl border border-border bg-card p-4 flex items-center gap-4 hover:border-primary/30 transition-all group"
             >
-              <div className={cn("w-12 h-12 rounded-xl bg-gradient-to-br flex items-center justify-center flex-shrink-0", contact.color)}>
+              <div className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-lg shadow-sm", contact.color)}>
                 <contact.icon className="w-5 h-5" />
               </div>
               <div className="flex-1 min-w-0">

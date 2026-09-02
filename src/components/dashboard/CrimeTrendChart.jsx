@@ -99,26 +99,26 @@ export default function CrimeTrendChart({ trends = [] }) {
         <AreaChart data={chartData} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
           <defs>
             <linearGradient id="colorScams" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="hsl(195, 100%, 50%)" stopOpacity={0.3} />
-              <stop offset="95%" stopColor="hsl(195, 100%, 50%)" stopOpacity={0} />
+              <stop offset="5%" stopColor="hsl(var(--chart-1))" stopOpacity={0.28} />
+              <stop offset="95%" stopColor="hsl(var(--chart-1))" stopOpacity={0} />
             </linearGradient>
             <linearGradient id="colorHijacking" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="hsl(0, 72%, 55%)" stopOpacity={0.3} />
-              <stop offset="95%" stopColor="hsl(0, 72%, 55%)" stopOpacity={0} />
+              <stop offset="5%" stopColor="hsl(var(--chart-5))" stopOpacity={0.28} />
+              <stop offset="95%" stopColor="hsl(var(--chart-5))" stopOpacity={0} />
             </linearGradient>
             <linearGradient id="colorCyber" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="hsl(260, 80%, 60%)" stopOpacity={0.3} />
-              <stop offset="95%" stopColor="hsl(260, 80%, 60%)" stopOpacity={0} />
+              <stop offset="5%" stopColor="hsl(var(--chart-3))" stopOpacity={0.28} />
+              <stop offset="95%" stopColor="hsl(var(--chart-3))" stopOpacity={0} />
             </linearGradient>
           </defs>
-          <CartesianGrid strokeDasharray="3 3" stroke="hsl(220, 16%, 16%)" />
-          <XAxis dataKey="month" stroke="hsl(215, 20%, 55%)" fontSize={11} tickLine={false} />
-          <YAxis stroke="hsl(215, 20%, 55%)" fontSize={11} tickLine={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+          <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={11} tickLine={false} />
+          <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} tickLine={false} />
           <Tooltip content={<CustomTooltip />} />
-          <Area type="monotone" dataKey="scams" stroke="hsl(195, 100%, 50%)" fill="url(#colorScams)" strokeWidth={2} />
-          <Area type="monotone" dataKey="hijacking" stroke="hsl(0, 72%, 55%)" fill="url(#colorHijacking)" strokeWidth={2} />
-          <Area type="monotone" dataKey="cyber" stroke="hsl(260, 80%, 60%)" fill="url(#colorCyber)" strokeWidth={2} />
-          <Area type="monotone" dataKey="trafficking" stroke="hsl(42, 95%, 55%)" fillOpacity={0} strokeWidth={2} />
+          <Area type="monotone" dataKey="scams" stroke="hsl(var(--chart-1))" fill="url(#colorScams)" strokeWidth={2} />
+          <Area type="monotone" dataKey="hijacking" stroke="hsl(var(--chart-5))" fill="url(#colorHijacking)" strokeWidth={2} />
+          <Area type="monotone" dataKey="cyber" stroke="hsl(var(--chart-3))" fill="url(#colorCyber)" strokeWidth={2} />
+          <Area type="monotone" dataKey="trafficking" stroke="hsl(var(--chart-4))" fillOpacity={0} strokeWidth={2} />
         </AreaChart>
       </ResponsiveContainer>
     </motion.div>

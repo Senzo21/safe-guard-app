@@ -15,7 +15,7 @@ const guides = [
     title: "Recognize Phishing Attacks",
     icon: Mail,
     category: "Cyber",
-    color: "from-primary/20 to-primary/5",
+    color: "border-primary/25 bg-primary/10 text-primary",
     summary: "Learn to identify fake emails, messages and websites designed to steal your information.",
     steps: [
       "Check the sender's email address carefully - scammers use addresses that look similar to legitimate ones (e.g., support@paypa1.com instead of support@paypal.com)",
@@ -32,7 +32,7 @@ const guides = [
     title: "Protect Against Scam Calls",
     icon: Phone,
     category: "Scams",
-    color: "from-warning/20 to-warning/5",
+    color: "border-warning/25 bg-warning/10 text-warning",
     summary: "How to identify and handle suspicious phone calls that try to steal money or personal info.",
     steps: [
       "Be wary of unknown numbers - legitimate businesses usually identify themselves",
@@ -49,7 +49,7 @@ const guides = [
     title: "Hijacking Prevention Guide",
     icon: Car,
     category: "Safety",
-    color: "from-destructive/20 to-destructive/5",
+    color: "border-destructive/25 bg-destructive/10 text-destructive",
     summary: "Essential tips to reduce your risk of vehicle hijacking and what to do if it happens.",
     steps: [
       "Always be aware of your surroundings, especially at intersections, driveways, and parking lots",
@@ -67,7 +67,7 @@ const guides = [
     title: "Human Trafficking Awareness",
     icon: Users,
     category: "Awareness",
-    color: "from-accent/20 to-accent/5",
+    color: "border-accent/25 bg-accent/10 text-accent",
     summary: "Learn the warning signs of human trafficking and how to help victims.",
     steps: [
       "Know the signs: individuals who seem fearful, anxious, or unable to make eye contact",
@@ -85,7 +85,7 @@ const guides = [
     title: "Online & Device Security",
     icon: Smartphone,
     category: "Cyber",
-    color: "from-success/20 to-success/5",
+    color: "border-success/25 bg-success/10 text-success",
     summary: "Secure your devices and online accounts from hackers and malware.",
     steps: [
       "Use strong, unique passwords for every account - consider a password manager",
@@ -103,7 +103,7 @@ const guides = [
     title: "Prevent Identity Theft",
     icon: CreditCard,
     category: "Fraud",
-    color: "from-primary/20 to-primary/5",
+    color: "border-primary/25 bg-primary/10 text-primary",
     summary: "Protect your personal information from being stolen and misused by criminals.",
     steps: [
       "Monitor your bank statements and credit reports regularly for unauthorized activity",
@@ -162,8 +162,8 @@ export default function SafetyGuides() {
                 onClick={() => setSelectedGuide(guide)}
                 className="rounded-xl border border-border bg-card p-5 cursor-pointer hover:border-primary/30 transition-all group"
               >
-                <div className={cn("w-12 h-12 rounded-xl bg-gradient-to-br flex items-center justify-center mb-4", guide.color)}>
-                  <guide.icon className="w-6 h-6 text-foreground" />
+                <div className={cn("mb-4 flex h-12 w-12 items-center justify-center rounded-lg border", guide.color)}>
+                  <guide.icon className="h-6 w-6" />
                 </div>
                 <Badge variant="outline" className="text-[10px] mb-2">{guide.category}</Badge>
                 <h3 className="font-semibold text-sm mb-1">{guide.title}</h3>
@@ -190,7 +190,7 @@ export default function SafetyGuides() {
           </Button>
 
           <div className="rounded-xl border border-border bg-card overflow-hidden">
-            <div className={cn("p-6 md:p-8 bg-gradient-to-br", selectedGuide.color)}>
+            <div className={cn("border-b p-6 md:p-8", selectedGuide.color)}>
               <Badge variant="outline" className="mb-3">{selectedGuide.category}</Badge>
               <h2 className="text-xl md:text-2xl font-bold font-heading">{selectedGuide.title}</h2>
               <p className="text-sm text-muted-foreground mt-2">{selectedGuide.summary}</p>

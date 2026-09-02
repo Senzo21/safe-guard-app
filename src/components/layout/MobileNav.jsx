@@ -48,13 +48,13 @@ export default function MobileNav() {
               aria-current={isActive ? "page" : undefined}
               className={cn(
                 "flex min-w-0 flex-col items-center gap-1 rounded-lg px-1 py-2 transition-all text-[10px] font-medium",
-                isActive ? "text-primary bg-background/80 shadow-sm" : "text-muted-foreground"
+                isActive ? "border border-primary bg-primary text-primary-foreground shadow-sm shadow-primary/20" : "border border-transparent text-muted-foreground"
               )}
             >
               <item.icon
                 className={cn(
                   "w-5 h-5",
-                  isActive && "drop-shadow-[0_0_8px_hsl(195,100%,50%)]"
+                  isActive && "stroke-[2.25]"
                 )}
               />
               <span className="whitespace-nowrap">{item.label}</span>
@@ -68,10 +68,10 @@ export default function MobileNav() {
               aria-label="Open more navigation options"
               className={cn(
                 "flex min-w-0 flex-col items-center gap-1 rounded-lg px-1 py-2 text-[10px] font-medium transition-all",
-                isMoreActive ? "bg-background/80 text-primary shadow-sm" : "text-muted-foreground"
+                isMoreActive ? "border border-primary bg-primary text-primary-foreground shadow-sm shadow-primary/20" : "border border-transparent text-muted-foreground"
               )}
             >
-              <Menu className={cn("h-5 w-5", isMoreActive && "drop-shadow-[0_0_8px_hsl(195,100%,50%)]")} />
+              <Menu className={cn("h-5 w-5", isMoreActive && "stroke-[2.25]")} />
               <span>More</span>
             </button>
           </SheetTrigger>

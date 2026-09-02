@@ -1,12 +1,14 @@
 import { createContext, useContext, useEffect, useState } from "react";
 
 const ThemeContext = createContext();
-const STORAGE_KEY = "safeguard-theme";
+// Version the preference so the redesigned light experience is not hidden by
+// the previous release's persisted dark-mode default.
+const STORAGE_KEY = "safeguard-theme-v2";
 
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(() => {
-    if (typeof window === "undefined") return "dark";
-    return window.localStorage.getItem(STORAGE_KEY) || "dark";
+    if (typeof window === "undefined") return "light";
+    return window.localStorage.getItem(STORAGE_KEY) || "light";
   });
 
   useEffect(() => {

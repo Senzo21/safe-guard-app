@@ -31,8 +31,8 @@ export default function Sidebar() {
     >
       {/* Logo */}
       <div className="flex items-center gap-3 px-4 h-16 border-b border-border">
-        <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-          <ShieldCheck className="w-5 h-5 text-primary" />
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary shadow-sm shadow-primary/25">
+          <ShieldCheck className="h-5 w-5 text-primary-foreground" />
         </div>
         <AnimatePresence>
           {!collapsed && (
@@ -61,11 +61,11 @@ export default function Sidebar() {
               className={cn(
                 "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200",
                 isActive
-                  ? "bg-primary/10 text-primary glow-cyan"
+                  ? "bg-primary text-primary-foreground shadow-sm shadow-primary/20"
                   : "text-muted-foreground hover:text-foreground hover:bg-secondary"
               )}
             >
-              <item.icon className={cn("w-5 h-5 flex-shrink-0", isActive && "text-primary")} />
+              <item.icon className={cn("w-5 h-5 flex-shrink-0", isActive && "text-primary-foreground")} />
               <AnimatePresence>
                 {!collapsed && (
                   <motion.span
@@ -78,9 +78,7 @@ export default function Sidebar() {
                   </motion.span>
                 )}
               </AnimatePresence>
-              {isActive && !collapsed && (
-                <div className="ml-auto w-1.5 h-1.5 rounded-full bg-primary animate-pulse-glow" />
-              )}
+              {isActive && !collapsed && <div className="ml-auto h-4 w-0.5 rounded-full bg-primary-foreground/70" />}
             </Link>
           );
         })}

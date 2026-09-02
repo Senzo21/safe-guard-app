@@ -3,11 +3,11 @@ import { cn } from "@/lib/utils";
 
 export default function StatCard({ title, value, icon: Icon, trend, trendUp = true, color = "primary", delay = 0 }) {
   const colorMap = {
-    primary: "from-primary/20 to-primary/5 text-primary border-primary/20",
-    destructive: "from-destructive/20 to-destructive/5 text-destructive border-destructive/20",
-    warning: "from-warning/20 to-warning/5 text-warning border-warning/20",
-    success: "from-success/20 to-success/5 text-success border-success/20",
-    accent: "from-accent/20 to-accent/5 text-accent border-accent/20",
+    primary: "text-primary border-primary/25 before:bg-primary",
+    destructive: "text-destructive border-destructive/25 before:bg-destructive",
+    warning: "text-warning border-warning/25 before:bg-warning",
+    success: "text-success border-success/25 before:bg-success",
+    accent: "text-accent border-accent/25 before:bg-accent",
   };
 
   return (
@@ -16,7 +16,7 @@ export default function StatCard({ title, value, icon: Icon, trend, trendUp = tr
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay, duration: 0.4 }}
       className={cn(
-        "relative overflow-hidden rounded-xl border bg-gradient-to-br p-5",
+        "relative overflow-hidden rounded-lg border bg-card p-5 pl-6 before:absolute before:inset-y-0 before:left-0 before:w-1",
         colorMap[color]
       )}
     >
@@ -33,11 +33,10 @@ export default function StatCard({ title, value, icon: Icon, trend, trendUp = tr
             </div>
           )}
         </div>
-        <div className="p-3 rounded-xl bg-background/50">
-          <Icon className="w-6 h-6" />
+        <div className="rounded-md bg-current p-3 shadow-sm">
+          <Icon className="w-6 h-6 text-card" />
         </div>
       </div>
-      <div className="absolute -bottom-4 -right-4 w-24 h-24 rounded-full bg-current opacity-5" />
     </motion.div>
   );
 }
