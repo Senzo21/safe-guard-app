@@ -177,14 +177,14 @@ export default function SafetyAlerts() {
               transition={{ delay: i * 0.05 }}
               className="rounded-xl border border-border bg-card p-5 hover:border-primary/20 transition-all"
             >
-              <div className="flex items-start gap-4">
+              <div className="flex items-start gap-3 sm:gap-4">
                 <div className={cn("p-2 rounded-lg flex-shrink-0", urgencyConfig[alert.urgency]?.color)}>
                   <AlertTriangle className="w-5 h-5" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-semibold">{alert.title}</h3>
-                    <div className="flex items-center gap-1 flex-shrink-0">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <h3 className="min-w-[11rem] flex-1 font-semibold">{alert.title}</h3>
+                    <div className="flex items-center gap-1">
                       {alert.verified && <ShieldCheck className="w-4 h-4 text-success" />}
                       <Badge className={cn("text-[10px] border", urgencyConfig[alert.urgency]?.color)}>
                         {urgencyConfig[alert.urgency]?.label}
@@ -207,7 +207,7 @@ export default function SafetyAlerts() {
                     </span>
                     <button
                       onClick={() => upvoteMutation.mutate({ id: alert.id, currentUpvotes: alert.upvotes })}
-                      className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors ml-auto"
+                      className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors sm:ml-auto"
                     >
                       <ThumbsUp className="w-3 h-3" />
                       {alert.upvotes || 0}

@@ -16,25 +16,25 @@ export default function StatCard({ title, value, icon: Icon, trend, trendUp = tr
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay, duration: 0.4 }}
       className={cn(
-        "relative overflow-hidden rounded-lg border bg-card p-5 pl-6 before:absolute before:inset-y-0 before:left-0 before:w-1",
+        "relative min-w-0 overflow-hidden rounded-lg border bg-card p-4 pl-5 before:absolute before:inset-y-0 before:left-0 before:w-1 sm:p-5 sm:pl-6",
         colorMap[color]
       )}
     >
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{title}</p>
-          <p className="text-3xl font-bold font-heading mt-2 text-foreground">{value}</p>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground sm:text-xs sm:tracking-wider">{title}</p>
+          <p className="mt-1.5 text-2xl font-bold font-heading text-foreground sm:mt-2 sm:text-3xl">{value}</p>
           {trend && (
-            <div className="flex items-center gap-1 mt-2">
-              <span className={cn("text-xs font-semibold", trendUp ? "text-success" : "text-destructive")}>
+            <div className="mt-2 flex flex-wrap items-center gap-x-1 gap-y-0.5">
+              <span className={cn("text-[10px] font-semibold sm:text-xs", trendUp ? "text-success" : "text-destructive")}>
                 {trendUp ? "+" : "-"} {trend}
               </span>
-              <span className="text-xs text-muted-foreground">vs last month</span>
+              <span className="text-[10px] text-muted-foreground sm:text-xs">vs month</span>
             </div>
           )}
         </div>
-        <div className="rounded-md bg-current p-3 shadow-sm">
-          <Icon className="w-6 h-6 text-card" />
+        <div className="shrink-0 rounded-md bg-current p-2.5 shadow-sm sm:p-3">
+          <Icon className="h-5 w-5 text-card sm:h-6 sm:w-6" />
         </div>
       </div>
     </motion.div>

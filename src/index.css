@@ -95,6 +95,11 @@
     overflow-x: hidden;
     transition: background-color 160ms ease, color 160ms ease;
   }
+
+  img,
+  svg {
+    max-width: 100%;
+  }
 }
 
 .leaflet-container {

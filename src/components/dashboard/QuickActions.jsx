@@ -13,7 +13,7 @@ const actions = [
 
 export default function QuickActions() {
   return (
-    <div className="grid grid-cols-5 gap-2">
+    <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
       {actions.map((action, i) => (
         <motion.div
           key={action.path}
@@ -24,12 +24,12 @@ export default function QuickActions() {
           <Link
             to={action.path}
             className={cn(
-              "flex flex-col items-center gap-2 rounded-lg border bg-card p-3 shadow-sm transition-colors duration-200",
+              "flex min-w-0 flex-col items-center gap-1.5 rounded-lg border bg-card p-2 shadow-sm transition-colors duration-200 sm:gap-2 sm:p-3",
               action.color
             )}
           >
-            <span className={cn("grid h-9 w-9 place-items-center rounded-md border border-current/15", action.iconColor)}><action.icon className="h-4 w-4" /></span>
-            <span className="text-center text-[10px] font-semibold">{action.label}</span>
+            <span className={cn("grid h-8 w-8 place-items-center rounded-md border border-current/15 sm:h-9 sm:w-9", action.iconColor)}><action.icon className="h-4 w-4" /></span>
+            <span className="text-center text-[9px] font-semibold leading-tight sm:text-[10px]">{action.label}</span>
           </Link>
         </motion.div>
       ))}

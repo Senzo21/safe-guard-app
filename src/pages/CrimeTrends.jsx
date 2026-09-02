@@ -109,7 +109,7 @@ export default function CrimeTrends() {
         <Button
           onClick={() => fetchLatestMutation.mutate()}
           disabled={fetchLatestMutation.isPending}
-          className="bg-primary hover:bg-primary/90"
+          className="w-full bg-primary hover:bg-primary/90 sm:w-auto"
         >
           {fetchLatestMutation.isPending ? (
             <Loader2 className="w-4 h-4 mr-2 animate-spin" />
@@ -172,7 +172,7 @@ export default function CrimeTrends() {
               </div>
             ))
           ) : filteredTrends.length === 0 ? (
-            <div className="col-span-2 text-center py-16">
+            <div className="col-span-full text-center py-16">
               <Activity className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
               <p className="text-muted-foreground">No trends found. Click "Fetch Latest Intel" to load fresh data.</p>
             </div>

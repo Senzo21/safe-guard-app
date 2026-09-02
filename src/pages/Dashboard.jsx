@@ -186,7 +186,7 @@ export default function Dashboard() {
             Real-time crime intelligence & threat monitoring
           </p>
         </div>
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-destructive/10 border border-destructive/20">
+        <div className="flex w-fit items-center gap-2 rounded-full border border-destructive/20 bg-destructive/10 px-3 py-1.5">
           <div className="w-2 h-2 rounded-full bg-destructive animate-pulse" />
           <span className="text-xs font-medium text-destructive">{liveIntelLabel}</span>
         </div>
@@ -198,9 +198,9 @@ export default function Dashboard() {
           animate={{ opacity: 1, y: 0 }}
           className="rounded-xl border border-warning/30 bg-warning/10 p-4"
         >
-          <div className="flex items-start gap-2">
+          <div className="flex flex-wrap items-start gap-2">
             <Bell className="w-5 h-5 text-warning mt-0.5" />
-            <div className="flex-1">
+            <div className="min-w-[190px] flex-1">
               <p className="text-sm font-semibold text-warning">New safety update</p>
               <p className="text-sm text-muted-foreground mt-1">{featuredAlert.title}</p>
               <p className="text-xs text-muted-foreground mt-2">Verify overseas job offers independently. Never pay upfront fees or travel before confirming the employer and contract.</p>
@@ -211,7 +211,7 @@ export default function Dashboard() {
               )}
             </div>
             {notificationPermission === "default" && (
-              <button onClick={enableSafetyNotifications} className="shrink-0 rounded-md border border-warning/40 px-3 py-1.5 text-xs font-medium text-warning hover:bg-warning/10">
+              <button onClick={enableSafetyNotifications} className="ml-7 shrink-0 rounded-md border border-warning/40 px-3 py-1.5 text-xs font-medium text-warning hover:bg-warning/10 sm:ml-0">
                 Enable alerts
               </button>
             )}

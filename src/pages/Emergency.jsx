@@ -73,18 +73,18 @@ export default function Emergency() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.06 }}
-              className="rounded-xl border border-border bg-card p-4 flex items-center gap-4 hover:border-primary/30 transition-all group"
+              className="group flex flex-col items-start gap-3 rounded-xl border border-border bg-card p-4 transition-all hover:border-primary/30 sm:flex-row sm:items-center sm:gap-4"
             >
               <div className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-lg shadow-sm", contact.color)}>
                 <contact.icon className="w-5 h-5" />
               </div>
-              <div className="flex-1 min-w-0">
+              <div className="min-w-0 flex-1">
                 <h3 className="font-semibold text-sm">{contact.name}</h3>
                 <p className="text-xs text-muted-foreground mt-0.5 truncate">{contact.description}</p>
               </div>
-              <div className="shrink-0 text-right">
+              <div className="w-full border-t border-border pt-3 text-left sm:w-auto sm:border-0 sm:pt-0 sm:text-right">
                 <p className="font-mono font-bold text-primary text-sm">{contact.number}</p>
-                <p className="mt-0.5 flex items-center justify-end gap-1 text-[10px] text-muted-foreground sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100">
+                <p className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground sm:justify-end sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100">
                   Tap to call <ExternalLink className="w-2.5 h-2.5" />
                 </p>
               </div>
