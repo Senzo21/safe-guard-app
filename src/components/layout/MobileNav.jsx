@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import ThemeToggle from "@/components/ThemeToggle";
+import { NetworkIndicator } from "@/components/NetworkStatus";
 
 const primaryItems = [
   { path: "/", label: "Home", icon: LayoutDashboard },
@@ -33,7 +35,7 @@ export default function MobileNav() {
 
   return (
     <nav
-      className="md:hidden fixed inset-x-0 bottom-0 z-50 glass border-t border-border/50"
+      className="lg:hidden fixed inset-x-0 bottom-0 z-50 glass border-t border-border/50"
       style={{ paddingBottom: "env(safe-area-inset-bottom, 0)" }}
     >
       <div className="grid grid-cols-5 items-center gap-1 px-2 py-2">
@@ -43,8 +45,9 @@ export default function MobileNav() {
             <Link
               key={item.path}
               to={item.path}
+              aria-current={isActive ? "page" : undefined}
               className={cn(
-                "flex min-w-0 flex-col items-center gap-1 rounded-2xl px-1 py-2 transition-all text-[10px] font-medium",
+                "flex min-w-0 flex-col items-center gap-1 rounded-lg px-1 py-2 transition-all text-[10px] font-medium",
                 isActive ? "text-primary bg-background/80 shadow-sm" : "text-muted-foreground"
               )}
             >
@@ -64,7 +67,7 @@ export default function MobileNav() {
               type="button"
               aria-label="Open more navigation options"
               className={cn(
-                "flex min-w-0 flex-col items-center gap-1 rounded-2xl px-1 py-2 text-[10px] font-medium transition-all",
+                "flex min-w-0 flex-col items-center gap-1 rounded-lg px-1 py-2 text-[10px] font-medium transition-all",
                 isMoreActive ? "bg-background/80 text-primary shadow-sm" : "text-muted-foreground"
               )}
             >
@@ -74,7 +77,10 @@ export default function MobileNav() {
           </SheetTrigger>
           <SheetContent side="bottom" className="rounded-t-2xl border-border bg-card px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
             <SheetHeader className="mb-4 text-left">
-              <SheetTitle>Explore SafeGuard</SheetTitle>
+              <div className="flex items-center justify-between pr-8">
+                <SheetTitle>Explore SafeGuard</SheetTitle>
+                <div className="flex items-center gap-2"><NetworkIndicator /><ThemeToggle /></div>
+              </div>
             </SheetHeader>
             <div className="grid gap-2">
               {moreItems.map((item) => {

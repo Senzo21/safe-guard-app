@@ -76,7 +76,7 @@ export default function SafetyAlerts() {
               <Plus className="w-4 h-4 mr-2" /> Report Alert
             </Button>
           </DialogTrigger>
-          <DialogContent className="bg-card border-border">
+          <DialogContent className="max-h-[calc(100svh-2rem)] overflow-y-auto border-border bg-card sm:max-w-lg">
             <DialogHeader>
               <DialogTitle>Report Safety Alert</DialogTitle>
             </DialogHeader>
@@ -93,7 +93,7 @@ export default function SafetyAlerts() {
                 onChange={(e) => setNewAlert({ ...newAlert, description: e.target.value })}
                 className="bg-background min-h-[100px]"
               />
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <Select value={newAlert.category} onValueChange={(v) => setNewAlert({ ...newAlert, category: v })}>
                   <SelectTrigger className="bg-background"><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -192,7 +192,7 @@ export default function SafetyAlerts() {
                     </div>
                   </div>
                   <p className="text-sm text-muted-foreground mt-1">{alert.description}</p>
-                  <div className="flex items-center gap-4 mt-3">
+                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                     <Badge variant="outline" className="text-[10px]">
                       {alert.category?.replace(/_/g, " ")}
                     </Badge>

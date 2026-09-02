@@ -44,19 +44,19 @@ export default function Emergency() {
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ delay: 0.1 }}
-        className="rounded-xl border border-destructive/30 bg-gradient-to-r from-destructive/10 via-destructive/5 to-transparent p-6 flex flex-col md:flex-row items-center gap-4"
+        className="flex flex-col items-stretch gap-4 rounded-xl border border-destructive/30 bg-gradient-to-r from-destructive/10 via-destructive/5 to-transparent p-5 sm:flex-row sm:items-center md:p-6"
       >
         <div className="w-16 h-16 rounded-full bg-destructive/20 flex items-center justify-center flex-shrink-0">
           <Phone className="w-8 h-8 text-destructive" />
         </div>
-        <div className="text-center md:text-left flex-1">
+        <div className="flex-1 text-center sm:text-left">
           <h2 className="text-lg font-bold text-destructive">In Immediate Danger?</h2>
           <p className="text-sm text-muted-foreground mt-1">
             Call emergency services immediately. Your safety is the top priority.
           </p>
         </div>
-        <a href="tel:10111">
-          <Button size="lg" className="bg-destructive hover:bg-destructive/90 text-white font-bold">
+        <a href="tel:10111" className="sm:shrink-0">
+          <Button size="lg" className="w-full bg-destructive font-bold text-white hover:bg-destructive/90 sm:w-auto">
             <Phone className="w-5 h-5 mr-2" /> Call 10111
           </Button>
         </a>
@@ -82,9 +82,9 @@ export default function Emergency() {
                 <h3 className="font-semibold text-sm">{contact.name}</h3>
                 <p className="text-xs text-muted-foreground mt-0.5 truncate">{contact.description}</p>
               </div>
-              <div className="text-right flex-shrink-0">
+              <div className="shrink-0 text-right">
                 <p className="font-mono font-bold text-primary text-sm">{contact.number}</p>
-                <p className="text-[10px] text-muted-foreground mt-0.5 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 justify-end">
+                <p className="mt-0.5 flex items-center justify-end gap-1 text-[10px] text-muted-foreground sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100">
                   Tap to call <ExternalLink className="w-2.5 h-2.5" />
                 </p>
               </div>

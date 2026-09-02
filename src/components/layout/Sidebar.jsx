@@ -6,6 +6,8 @@ import { LayoutDashboard, Scan, AlertTriangle, Map,
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSidebar } from "./SidebarContext";
+import ThemeToggle from "@/components/ThemeToggle";
+import { NetworkIndicator } from "@/components/NetworkStatus";
 
 const navItems = [
   { path: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -25,7 +27,7 @@ export default function Sidebar() {
     <motion.aside
       animate={{ width: collapsed ? 72 : 260 }}
       transition={{ duration: 0.3, ease: "easeInOut" }}
-      className="hidden md:flex flex-col h-screen bg-card border-r border-border fixed left-0 top-0 z-40"
+      className="hidden lg:flex flex-col h-screen bg-card border-r border-border fixed left-0 top-0 z-40"
     >
       {/* Logo */}
       <div className="flex items-center gap-3 px-4 h-16 border-b border-border">
@@ -84,8 +86,12 @@ export default function Sidebar() {
         })}
       </nav>
 
-      {/* Collapse toggle */}
-      <div className="p-3 border-t border-border">
+      <div className="border-t border-border p-3">
+        <div className={cn("mb-2 flex items-center", collapsed ? "justify-center" : "justify-between px-1")}>
+          <NetworkIndicator compact={collapsed} />
+          {!collapsed && <ThemeToggle />}
+          {collapsed && <ThemeToggle />}
+        </div>
         <button
           onClick={() => setCollapsed(!collapsed)}
           className="w-full flex items-center justify-center py-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"

@@ -6,24 +6,24 @@
 
 @layer base {
   :root {
-    --background: 220 20% 4%;
-    --foreground: 210 40% 96%;
-    --card: 220 18% 7%;
-    --card-foreground: 210 40% 96%;
-    --popover: 220 18% 7%;
-    --popover-foreground: 210 40% 96%;
-    --primary: 195 100% 50%;
-    --primary-foreground: 220 20% 4%;
-    --secondary: 220 16% 12%;
-    --secondary-foreground: 210 40% 90%;
-    --muted: 220 16% 14%;
-    --muted-foreground: 215 20% 55%;
-    --accent: 260 80% 60%;
-    --accent-foreground: 210 40% 96%;
+    --background: 210 33% 98%;
+    --foreground: 220 24% 14%;
+    --card: 0 0% 100%;
+    --card-foreground: 220 24% 14%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 24% 14%;
+    --primary: 195 96% 38%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 25% 94%;
+    --secondary-foreground: 220 24% 18%;
+    --muted: 210 24% 94%;
+    --muted-foreground: 215 16% 40%;
+    --accent: 260 72% 56%;
+    --accent-foreground: 0 0% 100%;
     --destructive: 0 72% 55%;
-    --destructive-foreground: 210 40% 96%;
-    --border: 220 16% 16%;
-    --input: 220 16% 16%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 214 24% 86%;
+    --input: 214 24% 86%;
     --ring: 195 100% 50%;
     --chart-1: 195 100% 50%;
     --chart-2: 160 70% 45%;
@@ -35,13 +35,13 @@
     --font-body: 'Inter', ui-sans-serif, system-ui, sans-serif;
     --font-display: 'Inter', ui-sans-serif, system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-    --sidebar-background: 220 18% 6%;
-    --sidebar-foreground: 210 40% 90%;
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 220 24% 18%;
     --sidebar-primary: 195 100% 50%;
-    --sidebar-primary-foreground: 220 20% 4%;
-    --sidebar-accent: 220 16% 12%;
-    --sidebar-accent-foreground: 210 40% 90%;
-    --sidebar-border: 220 16% 16%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 210 25% 94%;
+    --sidebar-accent-foreground: 220 24% 18%;
+    --sidebar-border: 214 24% 86%;
     --sidebar-ring: 195 100% 50%;
     --warning: 35 90% 55%;
     --success: 160 70% 45%;
@@ -93,17 +93,18 @@
     @apply bg-background text-foreground font-body;
     min-width: 320px;
     overflow-x: hidden;
+    transition: background-color 160ms ease, color 160ms ease;
   }
 }
 
 .leaflet-container {
-  background: hsl(220 18% 7%);
+  background: hsl(var(--card));
   font-family: var(--font-body);
 }
 
 .leaflet-popup-content-wrapper,
 .leaflet-popup-tip {
-  background: hsl(220 18% 9%);
+  background: hsl(var(--popover));
   color: hsl(var(--foreground));
 }
 
@@ -118,10 +119,10 @@
   width: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: hsl(220 18% 7%);
+  background: hsl(var(--card));
 }
 ::-webkit-scrollbar-thumb {
-  background: hsl(220 16% 20%);
+  background: hsl(var(--border));
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {

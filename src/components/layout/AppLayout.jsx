@@ -3,13 +3,16 @@ import { useState, useEffect } from "react";
 import Sidebar from "./Sidebar";
 import MobileNav from "./MobileNav";
 import { SidebarContext } from "./SidebarContext";
+import OfflineNotice from "@/components/NetworkStatus";
 
 export default function AppLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth < 768);
+    // Keep touch-first navigation through tablet widths. A permanent sidebar at
+    // 768px leaves too little usable space for maps, forms, and data cards.
+    const check = () => setIsMobile(window.innerWidth < 1024);
     check();
     window.addEventListener("resize", check);
     return () => window.removeEventListener("resize", check);
@@ -26,6 +29,7 @@ export default function AppLayout() {
             marginLeft: isMobile ? 0 : (collapsed ? 72 : 260),
           }}
         >
+          <OfflineNotice />
           <Outlet />
         </main>
       </div>
