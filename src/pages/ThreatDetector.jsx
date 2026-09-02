@@ -103,7 +103,7 @@ export default function ThreatDetector() {
                     )}
                   >
                     <type.icon className={cn("h-4 w-4", contentType === type.value ? "text-primary-foreground" : "text-primary")} />
-                    <span className="truncate">{type.label}</span>
+                    <span className="text-center leading-tight">{type.label}</span>
                   </button>
                 ))}
               </div>
@@ -118,7 +118,7 @@ export default function ThreatDetector() {
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 placeholder={`Paste the ${contentType === "url" ? "URL" : contentType === "phone_call" ? "caller details or transcript" : contentType + " content"} here...`}
-                className="min-h-[150px] resize-none border-border bg-background font-mono text-sm text-foreground placeholder:text-muted-foreground/50 sm:min-h-[160px]"
+                className="min-h-[150px] break-words resize-none border-border bg-background font-mono text-sm text-foreground placeholder:text-muted-foreground/50 sm:min-h-[160px]"
               />
             </div>
 
@@ -149,7 +149,7 @@ export default function ThreatDetector() {
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
-                className="rounded-xl border border-primary/30 bg-primary/5 p-8 flex flex-col items-center justify-center overflow-hidden relative"
+                className="relative flex min-h-[180px] flex-col items-center justify-center overflow-hidden rounded-xl border border-primary/30 bg-primary/5 p-5 text-center sm:p-8"
               >
                 <div className="absolute inset-0 overflow-hidden">
                   <div className="absolute inset-x-0 h-1 bg-gradient-to-r from-transparent via-primary to-transparent animate-scan" />
@@ -194,13 +194,13 @@ export default function ThreatDetector() {
                         </Badge>
                       )}
                     </div>
-                    <p className="text-sm text-muted-foreground mt-1">{result.analysis}</p>
+                    <p className="mt-1 break-words text-sm text-muted-foreground">{result.analysis}</p>
                   </div>
                 </div>
 
                 {/* Threat Indicators */}
                 {result.threat_indicators?.length > 0 && (
-                  <div className="rounded-xl border border-border bg-card p-5">
+                  <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
                     <h3 className="text-sm font-semibold flex items-center gap-2 mb-3">
                       <Zap className="w-4 h-4 text-warning" />
                       Threat Indicators Found
@@ -209,7 +209,7 @@ export default function ThreatDetector() {
                       {result.threat_indicators.map((indicator, i) => (
                         <div key={i} className="flex items-start gap-2 text-sm">
                           <div className="w-1.5 h-1.5 rounded-full bg-warning mt-1.5 flex-shrink-0" />
-                          <span className="text-muted-foreground">{indicator}</span>
+                          <span className="min-w-0 break-words text-muted-foreground">{indicator}</span>
                         </div>
                       ))}
                     </div>
@@ -217,14 +217,14 @@ export default function ThreatDetector() {
                 )}
 
                 {result.detected_urls?.length > 0 && (
-                  <div className="rounded-xl border border-border bg-card p-5">
+                  <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
                     <h3 className="text-sm font-semibold flex items-center gap-2 mb-3">
                       <Globe className="w-4 h-4 text-primary" />
                       Domains Checked
                     </h3>
                     <div className="flex flex-wrap gap-2">
                       {result.detected_urls.map((domain) => (
-                        <Badge key={domain} variant="outline" className="text-xs">
+                        <Badge key={domain} variant="outline" className="max-w-full break-all text-xs">
                           {domain}
                         </Badge>
                       ))}
@@ -238,7 +238,7 @@ export default function ThreatDetector() {
                     <ShieldCheck className="w-4 h-4 text-primary" />
                     Safety Recommendation
                   </h3>
-                  <p className="text-sm text-muted-foreground">{result.recommendation}</p>
+                  <p className="break-words text-sm text-muted-foreground">{result.recommendation}</p>
                 </div>
               </motion.div>
             )}
@@ -262,7 +262,7 @@ export default function ThreatDetector() {
                 <div key={report.id} className="flex items-start gap-2.5 rounded-lg bg-secondary/30 p-3 transition-colors hover:bg-secondary/50 sm:gap-3">
                   <TypeIcon className={cn("w-4 h-4 mt-0.5 flex-shrink-0", config.color)} />
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs font-medium truncate">{report.content?.substring(0, 50)}...</p>
+                    <p className="break-words text-xs font-medium leading-relaxed">{report.content?.substring(0, 120)}{report.content?.length > 120 ? "..." : ""}</p>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5">
                       <Badge variant="outline" className="text-[10px] px-1.5 py-0">
                         {report.content_type}
