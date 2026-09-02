@@ -39,20 +39,23 @@ export default function RecentAlertsList({ alerts = [] }) {
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: index * 0.1 }}
-            className="flex items-start gap-3 p-3 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors"
+            className="flex items-start gap-2.5 rounded-lg bg-secondary/50 p-3 transition-colors hover:bg-secondary sm:gap-3"
           >
-            <div className={cn("p-2 rounded-lg", urgencyStyles[alert.urgency])}>
+            <div className={cn("shrink-0 rounded-lg p-2", urgencyStyles[alert.urgency])}>
               <Icon className="w-4 h-4" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium truncate">{alert.title}</p>
-              <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{alert.description}</p>
-              <div className="flex items-center gap-2 mt-1.5">
+              <div className="flex items-start gap-2">
+                <p className="min-w-0 flex-1 text-sm font-medium leading-snug sm:truncate">{alert.title}</p>
+                {alert.verified && <span title="Verified alert" className="mt-1 h-2 w-2 shrink-0 rounded-full bg-success" />}
+              </div>
+              <p className="mt-0.5 text-xs text-muted-foreground line-clamp-2 sm:line-clamp-1">{alert.description}</p>
+              <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5">
                 <Badge variant="outline" className="text-[10px] px-1.5 py-0">
                   {alert.category?.replace(/_/g, " ")}
                 </Badge>
                 {alert.location && (
-                  <span className="text-[10px] text-muted-foreground">{alert.location}</span>
+                  <span className="max-w-full truncate text-[10px] text-muted-foreground">{alert.location}</span>
                 )}
                 {alert.source_url && (
                   <a
@@ -66,9 +69,6 @@ export default function RecentAlertsList({ alerts = [] }) {
                 )}
               </div>
             </div>
-            {alert.verified && (
-              <div className="w-2 h-2 rounded-full bg-success flex-shrink-0 mt-2" />
-            )}
           </motion.div>
         );
       })}

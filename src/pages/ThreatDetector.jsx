@@ -85,25 +85,25 @@ export default function ThreatDetector() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="rounded-xl border border-border bg-card p-5 md:p-6 space-y-4"
+            className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5 md:p-6"
           >
             {/* Content Type Selector */}
             <div>
               <label className="text-sm font-medium text-muted-foreground mb-2 block">Content Type</label>
-              <div className="grid grid-cols-3 md:grid-cols-6 gap-2">
+              <div className="grid grid-cols-2 gap-2 min-[420px]:grid-cols-3 md:grid-cols-6">
                 {contentTypes.map((type) => (
                   <button
                     key={type.value}
                     onClick={() => setContentType(type.value)}
                     className={cn(
-                      "flex flex-col items-center gap-1.5 p-3 rounded-lg border transition-all text-xs font-medium",
+                      "flex min-w-0 flex-col items-center gap-1.5 rounded-lg border p-2 text-[10px] font-medium transition-all min-[420px]:p-3 min-[420px]:text-xs",
                       contentType === type.value
                         ? "border-primary bg-primary text-primary-foreground shadow-sm shadow-primary/20"
                         : "border-border bg-secondary/30 text-muted-foreground hover:border-primary/35 hover:bg-primary/5"
                     )}
                   >
                     <type.icon className={cn("h-4 w-4", contentType === type.value ? "text-primary-foreground" : "text-primary")} />
-                    {type.label}
+                    <span className="truncate">{type.label}</span>
                   </button>
                 ))}
               </div>
@@ -118,7 +118,7 @@ export default function ThreatDetector() {
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 placeholder={`Paste the ${contentType === "url" ? "URL" : contentType === "phone_call" ? "caller details or transcript" : contentType + " content"} here...`}
-                className="min-h-[160px] bg-background border-border text-foreground placeholder:text-muted-foreground/50 font-mono text-sm resize-none"
+                className="min-h-[150px] resize-none border-border bg-background font-mono text-sm text-foreground placeholder:text-muted-foreground/50 sm:min-h-[160px]"
               />
             </div>
 
@@ -172,15 +172,15 @@ export default function ThreatDetector() {
               >
                 {/* Threat Level Banner */}
                 <div className={cn(
-                  "rounded-xl border p-6 flex items-center gap-4",
+                  "flex flex-col items-start gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:gap-4 sm:p-6",
                   threatLevelConfig[result.threat_level]?.bg
                 )}>
                   <div className="p-3 rounded-xl bg-background/50">
                     <ThreatIcon className={cn("w-8 h-8", threatLevelConfig[result.threat_level]?.color)} />
                   </div>
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3">
-                      <h3 className={cn("text-xl font-bold", threatLevelConfig[result.threat_level]?.color)}>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                      <h3 className={cn("text-lg font-bold sm:text-xl", threatLevelConfig[result.threat_level]?.color)}>
                         {threatLevelConfig[result.threat_level]?.label}
                       </h3>
                       {result.confidence_score && (
@@ -233,7 +233,7 @@ export default function ThreatDetector() {
                 )}
 
                 {/* Recommendation */}
-                <div className="rounded-xl border border-primary/20 bg-primary/5 p-5">
+                <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 sm:p-5">
                   <h3 className="text-sm font-semibold flex items-center gap-2 mb-2">
                     <ShieldCheck className="w-4 h-4 text-primary" />
                     Safety Recommendation
@@ -246,7 +246,7 @@ export default function ThreatDetector() {
         </div>
 
         {/* History Sidebar */}
-        <div className="rounded-xl border border-border bg-card p-4 md:p-5 h-fit">
+        <div className="h-fit rounded-xl border border-border bg-card p-4 md:p-5">
           <h2 className="text-sm font-semibold flex items-center gap-2 mb-4">
             <History className="w-4 h-4 text-muted-foreground" />
             Recent Scans
@@ -259,11 +259,11 @@ export default function ThreatDetector() {
               const config = threatLevelConfig[report.threat_level] || threatLevelConfig.safe;
               const TypeIcon = config.icon;
               return (
-                <div key={report.id} className="flex items-start gap-3 p-3 rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-colors">
+                <div key={report.id} className="flex items-start gap-2.5 rounded-lg bg-secondary/30 p-3 transition-colors hover:bg-secondary/50 sm:gap-3">
                   <TypeIcon className={cn("w-4 h-4 mt-0.5 flex-shrink-0", config.color)} />
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-medium truncate">{report.content?.substring(0, 50)}...</p>
-                    <div className="flex items-center gap-2 mt-1">
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
                       <Badge variant="outline" className="text-[10px] px-1.5 py-0">
                         {report.content_type}
                       </Badge>
