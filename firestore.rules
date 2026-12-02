@@ -1,13 +1,196 @@
 rules_version = '2';
 service cloud.firestore {
+  function signedIn() {
+    return request.auth != null;
+  }
+
+  function isAdmin() {
+    return signedIn() && ('admin' in request.auth.token) && request.auth.token.admin == true;
+  }
+
+  function validIndicators(items) {
+    return items is list
+      && items.size() <= 20
+      && (items.size() < 1 || (items[0] is string && items[0].size() <= 300))
+      && (items.size() < 2 || (items[1] is string && items[1].size() <= 300))
+      && (items.size() < 3 || (items[2] is string && items[2].size() <= 300))
+      && (items.size() < 4 || (items[3] is string && items[3].size() <= 300))
+      && (items.size() < 5 || (items[4] is string && items[4].size() <= 300))
+      && (items.size() < 6 || (items[5] is string && items[5].size() <= 300))
+      && (items.size() < 7 || (items[6] is string && items[6].size() <= 300))
+      && (items.size() < 8 || (items[7] is string && items[7].size() <= 300))
+      && (items.size() < 9 || (items[8] is string && items[8].size() <= 300))
+      && (items.size() < 10 || (items[9] is string && items[9].size() <= 300))
+      && (items.size() < 11 || (items[10] is string && items[10].size() <= 300))
+      && (items.size() < 12 || (items[11] is string && items[11].size() <= 300))
+      && (items.size() < 13 || (items[12] is string && items[12].size() <= 300))
+      && (items.size() < 14 || (items[13] is string && items[13].size() <= 300))
+      && (items.size() < 15 || (items[14] is string && items[14].size() <= 300))
+      && (items.size() < 16 || (items[15] is string && items[15].size() <= 300))
+      && (items.size() < 17 || (items[16] is string && items[16].size() <= 300))
+      && (items.size() < 18 || (items[17] is string && items[17].size() <= 300))
+      && (items.size() < 19 || (items[18] is string && items[18].size() <= 300))
+      && (items.size() < 20 || (items[19] is string && items[19].size() <= 300));
+  }
+
+  function validAlert(data) {
+    return data.keys().hasOnly([
+        'title', 'description', 'category', 'urgency', 'location', 'verified',
+        'upvotes', 'ownerUid', 'created_date', 'created_at'
+      ])
+      && data.keys().hasAll([
+        'title', 'description', 'category', 'urgency', 'location', 'verified',
+        'upvotes', 'ownerUid', 'created_date', 'created_at'
+      ])
+      && data.title is string && data.title.size() > 0 && data.title.size() <= 160
+      && data.description is string && data.description.size() > 0 && data.description.size() <= 3000
+      && data.category in ['scam', 'hijacking', 'human_trafficking', 'cyber_attack', 'phishing', 'robbery', 'general']
+      && data.urgency in ['info', 'warning', 'urgent', 'emergency']
+      && data.location is string && data.location.size() <= 160
+      && data.verified == false
+      && data.upvotes is int && data.upvotes == 0
+      && data.ownerUid == request.auth.uid
+      && data.created_date is string && data.created_date.size() == 24
+      && data.created_at == request.time;
+  }
+
+  function validThreatReport(data) {
+    return data.keys().hasOnly([
+        'content_type', 'content', 'threat_level', 'analysis', 'threat_indicators',
+        'recommendation', 'ownerUid', 'created_date', 'created_at'
+      ])
+      && data.keys().hasAll([
+        'content_type', 'content', 'threat_level', 'analysis', 'threat_indicators',
+        'recommendation', 'ownerUid', 'created_date', 'created_at'
+      ])
+      && data.content_type in ['email', 'sms', 'phone_call', 'url', 'social_media', 'whatsapp']
+      && data.content is string && data.content.size() > 0 && data.content.size() <= 500
+      && data.threat_level in ['safe', 'suspicious', 'dangerous', 'critical']
+      && data.analysis is string && data.analysis.size() > 0 && data.analysis.size() <= 1000
+      && data.recommendation is string && data.recommendation.size() > 0 && data.recommendation.size() <= 1000
+      && validIndicators(data.threat_indicators)
+      && data.ownerUid == request.auth.uid
+      && data.created_date is string && data.created_date.size() == 24
+      && data.created_at == request.time;
+  }
+
+  function validCrimeReport(data) {
+    return data.keys().hasOnly([
+        'category', 'description', 'province', 'city', 'suburbOrArea',
+        'latitude', 'longitude', 'severity', 'verificationStatus', 'reportSource',
+        'ownerUid', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasAll([
+        'category', 'description', 'province', 'city', 'suburbOrArea',
+        'severity', 'verificationStatus', 'reportSource',
+        'ownerUid', 'createdAt', 'updatedAt'
+      ])
+      && data.category in ['assault', 'burglary', 'hijacking', 'kidnapping', 'robbery', 'theft', 'vandalism', 'other']
+      && data.description is string && data.description.size() > 0 && data.description.size() <= 5000
+      && data.province in ['Eastern Cape', 'Free State', 'Gauteng', 'KwaZulu-Natal', 'Limpopo', 'Mpumalanga', 'North West', 'Northern Cape', 'Western Cape']
+      && data.city is string && data.city.size() > 0 && data.city.size() <= 120
+      && data.suburbOrArea is string && data.suburbOrArea.size() > 0 && data.suburbOrArea.size() <= 120
+      && ((!('latitude' in data) && !('longitude' in data))
+        || ('latitude' in data && 'longitude' in data
+          && data.latitude is number && data.latitude >= -35.3 && data.latitude <= -22
+          && data.longitude is number && data.longitude >= 16 && data.longitude <= 33.5))
+      && data.severity in ['Low', 'Medium', 'High', 'Critical']
+      && data.verificationStatus == 'Pending'
+      && data.reportSource == 'Community'
+      && data.ownerUid == request.auth.uid
+      && data.createdAt == request.time
+      && data.updatedAt == request.time;
+  }
+
+  function validMapReport(data) {
+    return data.keys().hasOnly([
+        'category', 'severity', 'province', 'city', 'latitude', 'longitude',
+        'verificationStatus', 'createdAt'
+      ])
+      && data.keys().hasAll([
+        'category', 'severity', 'province', 'city', 'latitude', 'longitude',
+        'verificationStatus', 'createdAt'
+      ])
+      && data.category in ['assault', 'burglary', 'hijacking', 'kidnapping', 'robbery', 'theft', 'vandalism', 'other']
+      && data.severity in ['Low', 'Medium', 'High', 'Critical']
+      && data.province in ['Eastern Cape', 'Free State', 'Gauteng', 'KwaZulu-Natal', 'Limpopo', 'Mpumalanga', 'North West', 'Northern Cape', 'Western Cape']
+      && data.city is string && data.city.size() > 0 && data.city.size() <= 120
+      // Public markers are rounded to 0.1 degrees (roughly 11 km), never exact points.
+      && data.latitude is number && data.latitude >= -35.3 && data.latitude <= -22
+      && data.latitude * 10 % 1 == 0
+      && data.longitude is number && data.longitude >= 16 && data.longitude <= 33.5
+      && data.longitude * 10 % 1 == 0
+      && data.verificationStatus == 'Verified';
+  }
+
   match /databases/{database}/documents {
     match /safetyAlerts/{alertId} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null && request.resource.data.verified == false;
-      allow update: if request.auth != null && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['upvotes']) && request.resource.data.upvotes == resource.data.upvotes + 1;
+      allow get, list: if signedIn();
+      allow create: if signedIn() && validAlert(request.resource.data);
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['upvotes'])
+        && resource.data.upvotes is int
+        && request.resource.data.upvotes == resource.data.upvotes + 1;
+      allow update: if isAdmin()
+        && resource.data.verified == false
+        && request.resource.data.verified == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['verified', 'moderatedBy', 'moderatedAt'])
+        && request.resource.data.moderatedBy == request.auth.uid
+        && request.resource.data.moderatedAt == request.time;
+      allow delete: if false;
     }
-    match /crimeTrends/{trendId} { allow read: if request.auth != null; }
-    match /threatReports/{reportId} { allow read, create: if request.auth != null; }
-    match /users/{userId}/notificationTokens/{tokenId} { allow read, write: if request.auth != null && request.auth.uid == userId; }
+
+    match /crimeTrends/{trendId} {
+      allow get, list: if signedIn();
+      // Current trend writes are performed by the trusted scheduled Admin SDK function.
+    }
+
+    match /threatReports/{reportId} {
+      allow get: if isAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow list: if isAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow create: if signedIn() && validThreatReport(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    match /crimeReports/{reportId} {
+      allow get: if isAdmin() || (signedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && resource.data.verificationStatus == 'Pending');
+      allow list: if isAdmin() || (signedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && resource.data.verificationStatus == 'Pending');
+      allow create: if signedIn() && validCrimeReport(request.resource.data);
+      allow update: if isAdmin()
+        && resource.data.verificationStatus == 'Pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['verificationStatus', 'reviewedBy', 'updatedAt'])
+        && request.resource.data.verificationStatus in ['Verified', 'Rejected']
+        && request.resource.data.reviewedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /crimeReportMap/{reportId} {
+      allow get, list: if signedIn() && resource.data.verificationStatus == 'Verified';
+      // Only trusted admins publish projections; client code first verifies the
+      // canonical report, then publishes fields limited to the safe map schema.
+      allow create, update: if isAdmin()
+        && validMapReport(request.resource.data);
+      allow delete: if false;
+    }
+
+    match /users/{userId}/notificationTokens/{tokenId} {
+      allow get, list: if signedIn() && request.auth.uid == userId;
+      allow create, update: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['token', 'platform', 'updated_at'])
+        && request.resource.data.keys().hasAll(['token', 'platform', 'updated_at'])
+        && request.resource.data.token is string
+        && request.resource.data.token.size() >= 20
+        && request.resource.data.token.size() <= 4096
+        && request.resource.data.platform == 'web'
+        && request.resource.data.updated_at is string
+        && request.resource.data.updated_at.size() == 24;
+      allow delete: if signedIn() && request.auth.uid == userId;
+    }
   }
 }

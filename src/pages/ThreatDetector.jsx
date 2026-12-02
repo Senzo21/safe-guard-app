@@ -140,6 +140,7 @@ export default function ThreatDetector() {
                 </>
               )}
             </Button>
+            {analyzeMutation.isError && <p role="alert" className="text-sm text-destructive">The scan could not be saved. {analyzeMutation.error?.message || "Check your connection and Firestore access, then try again."}</p>}
           </motion.div>
 
           {/* Scanning Animation */}

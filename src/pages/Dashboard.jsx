@@ -1,384 +1,80 @@
-import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { firestoreApi } from "@/api/firestore";
-import {
-  ShieldAlert, Bug, Zap, Eye, Bell, ShieldCheck, X,
-  TrendingUp, Map, BookOpen, Bot, Siren, Layers, Target
-} from "lucide-react";
-import StatCard from "@/components/dashboard/StatCard";
-import ThreatLevelGauge from "@/components/dashboard/ThreatLevelGauge";
-import CrimeTrendChart from "@/components/dashboard/CrimeTrendChart";
-import RecentAlertsList from "@/components/dashboard/RecentAlertsList";
+import { useState } from "react";
+import { Clock3, MapPin, ShieldCheck, Siren, TrendingUp } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import CrimeComparisonChart from "@/components/crime/CrimeComparisonChart";
 import QuickActions from "@/components/dashboard/QuickActions";
-import { motion } from "framer-motion";
-import { demoAlerts, demoTrends } from "@/lib/demo-data";
-import { fetchRealTimeIntel } from "@/lib/intel-sources";
-import { enablePushNotifications, listenForForegroundMessages } from "@/lib/push-notifications";
-import { toast } from "@/components/ui/use-toast";
+import useCrimeReports from "@/hooks/useCrimeReports";
+import { CRIME_PERIODS, comparisonLabel, getCrimeReportAnalytics, timestampMillis } from "@/lib/crime-report-analytics";
+import { cn } from "@/lib/utils";
 
-const urgencyBySeverity = {
-  low: "info",
-  medium: "warning",
-  high: "urgent",
-  critical: "emergency",
+const periodFor = (key) => CRIME_PERIODS.find((period) => period.key === key) || CRIME_PERIODS[1];
+const shortDate = (value) => {
+  const millis = timestampMillis(value);
+  return millis == null ? "Time unavailable" : new Date(millis).toLocaleString();
 };
-
-const trendToAlert = (trend) => ({
-  id: `live-alert-${trend.id}`,
-  title: trend.title,
-  description: trend.description,
-  category: trend.category,
-  urgency: urgencyBySeverity[trend.severity] || "warning",
-  location: trend.location,
-  verified: true,
-  upvotes: trend.reported_count || 0,
-  created_date: trend.published_at || trend.fetched_at || new Date().toISOString(),
-  source: trend.source,
-  source_url: trend.source_url,
-});
-
-const getThreatLevel = (trends = [], alerts = []) => {
-  const activeTrends = trends.filter((trend) => trend.is_active !== false);
-  const severityScore = activeTrends.reduce((score, trend) => {
-    if (trend.severity === "critical") return score + 22;
-    if (trend.severity === "high") return score + 14;
-    if (trend.severity === "medium") return score + 8;
-    return score + 4;
-  }, 0);
-  const alertScore = alerts.filter((alert) => alert.urgency === "emergency" || alert.urgency === "urgent").length * 6;
-
-  return Math.max(15, Math.min(96, Math.round(28 + severityScore + alertScore)));
-};
-
-const getCategoryRate = (trends = [], categories = []) => {
-  if (!trends.length) return 0;
-
-  const matchingCount = trends.filter((trend) => categories.includes(trend.category)).length;
-  return Math.round((matchingCount / trends.length) * 100);
-};
-
-const FEATURED_ALERT_STORAGE_KEY = "safeguard-last-safety-news-alert";
-
-const isFeaturedAlert = (alert = {}) => {
-  const title = (alert.title || "").toLowerCase();
-  return title.includes("fake overseas job offers") || title.includes("government warns south africans");
-};
-
-const trustComparisons = [
-  { traditional: "Emergency numbers only", safeguard: "AI-powered Threat Detection", icon: ShieldCheck },
-  { traditional: "No crime intelligence", safeguard: "Real-time Crime Trends", icon: TrendingUp },
-  { traditional: "No hotspot visualization", safeguard: "Interactive Threat Map", icon: Map },
-  { traditional: "No public education", safeguard: "Safety Guides", icon: BookOpen },
-  { traditional: "No scam detection", safeguard: "AI Scam Detection for emails, SMS, URLs, and WhatsApp", icon: Bot },
-  { traditional: "Separate services", safeguard: "All-in-one Safety Platform", icon: Layers },
-  { traditional: "Reactive after an incident", safeguard: "Proactive prevention before an incident", icon: Target },
-];
 
 export default function Dashboard() {
-  const [notificationPermission, setNotificationPermission] = useState("default");
-  const { data: alerts = [] } = useQuery({
-    queryKey: ["alerts"],
-    queryFn: () => firestoreApi.safetyAlerts.list(10),
-    initialData: [],
-    refetchInterval: 1000 * 60 * 5,
-    staleTime: 1000 * 60,
-  });
+  const { reports, isLoading, error, now } = useCrimeReports();
+  const [selectedPeriod, setSelectedPeriod] = useState("7d");
+  const [dimension, setDimension] = useState("province");
+  const selected = periodFor(selectedPeriod);
+  const selectedAnalytics = getCrimeReportAnalytics(reports, selected.hours, now);
+  const periodAnalytics = CRIME_PERIODS.map((period) => ({ period, analytics: getCrimeReportAnalytics(reports, period.hours, now) }));
+  const highRiskProvinceCount = new Set(selectedAnalytics.currentVerified.filter((report) => ["High", "Critical"].includes(report.severity)).map((report) => report.province)).size;
+  const recentVerified = [...selectedAnalytics.currentVerified].sort((a, b) => (timestampMillis(b.createdAt) || 0) - (timestampMillis(a.createdAt) || 0)).slice(0, 5);
+  const recentPending = [...selectedAnalytics.currentPending].sort((a, b) => (timestampMillis(b.createdAt) || 0) - (timestampMillis(a.createdAt) || 0)).slice(0, 5);
 
-  const { data: trends = [] } = useQuery({
-    queryKey: ["trends"],
-    queryFn: () => firestoreApi.crimeTrends.list(50),
-    initialData: [],
-    refetchInterval: 1000 * 60 * 5,
-    staleTime: 1000 * 60,
-  });
-
-  const {
-    data: liveIntel,
-    isFetching: isFetchingLiveIntel,
-    isError: liveIntelFailed,
-  } = useQuery({
-    queryKey: ["live-intel"],
-    queryFn: fetchRealTimeIntel,
-    refetchInterval: 1000 * 60 * 5,
-    staleTime: 1000 * 60 * 2,
-    retry: 1,
-  });
-
-  const liveTrends = liveIntel?.trends || [];
-  const displayTrends = liveTrends.length ? liveTrends : trends.length ? trends : demoTrends;
-  const liveAlerts = liveTrends.slice(0, 5).map(trendToAlert);
-  const displayAlerts = liveAlerts.length ? [...liveAlerts, ...alerts].slice(0, 10) : alerts.length ? alerts : demoAlerts;
-  const featuredAlert = displayTrends.map(trendToAlert).find(isFeaturedAlert) || displayAlerts.find(isFeaturedAlert);
-  const activeThreats = displayTrends.filter(t => t.is_active !== false).length;
-  const criticalAlerts = displayAlerts.filter(a => a.urgency === "emergency" || a.urgency === "urgent").length;
-  const totalReports = displayTrends.reduce((sum, t) => sum + (t.reported_count || 0), 0);
-  const threatLevel = getThreatLevel(displayTrends, displayAlerts);
-  const scamRate = getCategoryRate(displayTrends, ["scam", "fraud", "phishing", "identity_theft"]);
-  const cyberRate = getCategoryRate(displayTrends, ["cyber_attack"]);
-  const liveIntelLabel = liveTrends.length
-    ? `${liveTrends.length} LIVE OSINT ITEMS`
-    : liveIntelFailed
-      ? "LIVE SOURCES DEGRADED"
-      : "LIVE MONITORING";
-
-  useEffect(() => {
-    if (typeof window !== "undefined" && "Notification" in window) {
-      setNotificationPermission(Notification.permission);
-    }
-  }, []);
-
-  useEffect(() => {
-    let unsubscribe = () => {};
-    listenForForegroundMessages((payload) => {
-      toast({ title: payload.notification?.title || "SafeGuard safety update", description: payload.notification?.body || "A new crime alert is available." });
-    }).then((stopListening) => { unsubscribe = stopListening; }).catch(() => {});
-    return () => unsubscribe();
-  }, []);
-
-  useEffect(() => {
-    if (!featuredAlert) {
-      return;
-    }
-
-    const alertKey = featuredAlert.source_url || featuredAlert.id || featuredAlert.title;
-    if (window.localStorage.getItem(FEATURED_ALERT_STORAGE_KEY) === alertKey) {
-      return;
-    }
-
-    window.localStorage.setItem(FEATURED_ALERT_STORAGE_KEY, alertKey);
-
-    toast({
-      title: "Safety update",
-      description: featuredAlert.title,
-      duration: 8000,
-    });
-
-    if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
-      new Notification("SafeGuard safety update", {
-        body: featuredAlert.title,
-      });
-    }
-  }, [featuredAlert]);
-
-  const enableSafetyNotifications = async () => {
-    try {
-      const permission = await enablePushNotifications();
-      setNotificationPermission(permission);
-      if (permission === "granted") toast({ title: "Safety notifications enabled", description: "You will receive new monitored crime alerts, even when SafeGuard is closed." });
-    } catch (error) {
-      toast({ title: "Could not enable notifications", description: error.message, variant: "destructive" });
-    }
-  };
-
-  return (
-    <div className="p-4 md:p-8 space-y-6 max-w-7xl mx-auto">
-      {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="flex flex-col md:flex-row md:items-center justify-between gap-4"
-      >
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold font-heading">
-            Security <span className="text-primary">Dashboard</span>
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Real-time crime intelligence & threat monitoring
-          </p>
-        </div>
-        <div className="flex w-fit items-center gap-2 rounded-full border border-destructive/20 bg-destructive/10 px-3 py-1.5">
-          <div className="w-2 h-2 rounded-full bg-destructive animate-pulse" />
-          <span className="text-xs font-medium text-destructive">{liveIntelLabel}</span>
-        </div>
-      </motion.div>
-
-      {featuredAlert && (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="rounded-xl border border-warning/30 bg-warning/10 p-4"
-        >
-          <div className="flex flex-wrap items-start gap-2">
-            <Bell className="w-5 h-5 text-warning mt-0.5" />
-            <div className="min-w-[190px] flex-1">
-              <p className="text-sm font-semibold text-warning">New safety update</p>
-              <p className="text-sm text-muted-foreground mt-1">{featuredAlert.title}</p>
-              <p className="text-xs text-muted-foreground mt-2">Verify overseas job offers independently. Never pay upfront fees or travel before confirming the employer and contract.</p>
-              {featuredAlert.source_url && (
-                <a href={featuredAlert.source_url} target="_blank" rel="noreferrer" className="inline-block mt-2 text-xs font-medium text-primary hover:underline">
-                  Read the verified source
-                </a>
-              )}
-            </div>
-            {notificationPermission === "default" && (
-              <button onClick={enableSafetyNotifications} className="ml-7 shrink-0 rounded-md border border-warning/40 px-3 py-1.5 text-xs font-medium text-warning hover:bg-warning/10 sm:ml-0">
-                Enable alerts
-              </button>
-            )}
-          </div>
-        </motion.div>
-      )}
-
-      {/* Quick Actions (mobile-friendly) */}
-      <div className="md:hidden">
-        <QuickActions />
+  return <div className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+    <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div>
+        <h1 className="text-2xl font-bold font-heading md:text-3xl">Crime <span className="text-primary">Dashboard</span></h1>
+        <p className="mt-1 text-sm text-muted-foreground">Verified crime reporting activity from Firestore.</p>
       </div>
-
-      {/* Stats Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-        <StatCard title="Active Threats" value={activeThreats} icon={ShieldAlert} color="destructive" trend="23%" trendUp delay={0} />
-        <StatCard title="Intel Reports" value={totalReports.toLocaleString()} icon={Bug} color="primary" trend="15%" trendUp delay={0.1} />
-        <StatCard title="Critical Alerts" value={criticalAlerts} icon={Zap} color="warning" trend="8%" trendUp={false} delay={0.2} />
-        <StatCard title="Areas Monitored" value={156} icon={Eye} color="success" trend="12%" trendUp delay={0.3} />
+      <div className={cn("flex w-fit items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium", error ? "border-warning/30 bg-warning/10 text-warning" : "border-success/25 bg-success/10 text-success")}>
+        <span className={cn("h-2 w-2 rounded-full", error ? "bg-warning" : "animate-pulse bg-success")} />
+        {isLoading ? "Connecting to reports" : error ? "Live connection unavailable" : "Live Firestore reports"}
       </div>
+    </header>
 
-      {/* Trust Slide */}
-      <motion.section
-        initial={{ opacity: 0, y: 18 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.15 }}
-        className="rounded-xl border border-primary/25 bg-card overflow-hidden"
-      >
-        <div className="grid lg:grid-cols-[0.95fr_1.45fr]">
-          <div className="p-5 md:p-6 border-b lg:border-b-0 lg:border-r border-border bg-primary/5">
-            <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center mb-4">
-              <ShieldCheck className="w-6 h-6 text-primary" />
-            </div>
-            <h2 className="text-xl md:text-2xl font-bold font-heading">Why Choose SafeGuard?</h2>
-            <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
-              SafeGuard is more than an emergency application. It is an intelligent public safety
-              platform that combines artificial intelligence, crime intelligence, safety education,
-              and emergency support to help individuals make informed decisions before they become
-              victims of crime.
-            </p>
+    {error && <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">Unable to load live crime reports: {error.message || "Check your sign-in and Firestore access."}</div>}
 
-            <div className="grid sm:grid-cols-2 lg:grid-cols-1 gap-3 mt-5">
-              <div className="rounded-lg border border-primary/20 bg-background/50 p-3">
-                <p className="text-xs font-semibold uppercase text-primary">Mission</p>
-                <p className="text-sm mt-1 text-muted-foreground">
-                  Empower communities through technology-driven public safety.
-                </p>
-              </div>
-              <div className="rounded-lg border border-primary/20 bg-background/50 p-3">
-                <p className="text-xs font-semibold uppercase text-primary">Vision</p>
-                <p className="text-sm mt-1 text-muted-foreground">
-                  A safer South Africa where every citizen has access to intelligent crime prevention tools.
-                </p>
-              </div>
-            </div>
-          </div>
+    <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Verified report period comparisons">
+      {periodAnalytics.map(({ period, analytics }) => <article key={period.key} className="rounded-xl border border-border bg-card p-4">
+        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Verified · {period.label}</p>
+        <strong className="mt-2 block text-3xl font-bold">{isLoading || error ? "—" : analytics.confirmedCount}</strong>
+        <p className={cn("mt-2 flex items-center gap-1 text-xs", analytics.confirmedCount > analytics.previousConfirmedCount ? "text-warning" : "text-muted-foreground")}><TrendingUp size={14}/>{comparisonLabel(analytics.confirmedCount, analytics.previousConfirmedCount)} vs previous {period.label.toLowerCase()}</p>
+      </article>)}
+      <article className="rounded-xl border border-warning/25 bg-card p-4">
+        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Pending · {selected.label}</p>
+        <strong className="mt-2 block text-3xl font-bold">{isLoading || error ? "—" : selectedAnalytics.pendingCount}</strong>
+        <p className="mt-2 flex items-center gap-1 text-xs text-warning"><Clock3 size={14}/>Awaiting review; excluded from confirmed totals</p>
+      </article>
+    </section>
 
-          <div className="p-4 md:p-5">
-            <p className="text-sm text-muted-foreground leading-relaxed mb-4">
-              SafeGuard combines AI-powered threat detection, real-time crime intelligence,
-              interactive threat mapping, emergency support, and public safety education into one
-              intelligent platform designed to help people stay informed and protected.
-            </p>
-            <div className="hidden md:grid grid-cols-[1fr_1fr] gap-3 text-xs font-semibold text-muted-foreground mb-3 px-3">
-              <span>Existing Safety Solutions</span>
-              <span className="text-primary">SafeGuard</span>
-            </div>
-            <div className="space-y-2">
-              {trustComparisons.map(({ traditional, safeguard, icon: FeatureIcon }) => {
-                const isEmergency = safeguard === "All-in-one Safety Platform";
-                const Icon = isEmergency ? Siren : FeatureIcon;
-
-                return (
-                  <div
-                    key={safeguard}
-                    className="grid md:grid-cols-[1fr_1fr] gap-2 md:gap-3 rounded-lg border border-border bg-background/45 p-3"
-                  >
-                    <div className="flex items-start gap-2 text-sm text-muted-foreground">
-                      <X className="w-4 h-4 text-destructive mt-0.5 flex-shrink-0" />
-                      <span>{traditional}</span>
-                    </div>
-                    <div className="flex items-start gap-2 text-sm font-medium">
-                      <span className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md bg-success/10">
-                        <Icon className="w-3.5 h-3.5 text-success" />
-                      </span>
-                      <span>{safeguard}</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            <p className="mt-4 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-center text-sm font-medium text-primary">
-              Stay informed. Stay alert. Stay safe with SafeGuard.
-            </p>
-          </div>
-        </div>
-      </motion.section>
-
-      {/* Main Content */}
-      <div className="grid lg:grid-cols-3 gap-4 md:gap-6">
-        {/* Crime Trends Chart */}
-        <div className="lg:col-span-2 rounded-xl border border-border bg-card p-4 md:p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-semibold font-heading">Crime Trends</h2>
-            <div className="flex flex-wrap items-center justify-end gap-3 text-xs">
-              <div className="flex items-center gap-1.5">
-                <div className="w-2.5 h-0.5 rounded-full bg-primary" />
-                <span className="text-muted-foreground">Scams</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <div className="w-2.5 h-0.5 rounded-full bg-destructive" />
-                <span className="text-muted-foreground">Hijacking</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <div className="w-2.5 h-0.5 rounded-full bg-accent" />
-                <span className="text-muted-foreground">Cyber</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <div className="w-2.5 h-0.5 rounded-full bg-warning" />
-                <span className="text-muted-foreground">Trafficking</span>
-              </div>
-            </div>
-          </div>
-          <CrimeTrendChart trends={displayTrends} />
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-            <span>
-              {liveTrends.length
-                ? `Live intel refreshed ${new Date(liveIntel.fetchedAt).toLocaleTimeString()}`
-                : "Showing stored or demo intelligence until live sources respond"}
-            </span>
-            {isFetchingLiveIntel && <span>Refreshing live feeds...</span>}
-          </div>
-        </div>
-
-        {/* Threat Level Gauge */}
-        <div className="rounded-xl border border-border bg-card p-4 md:p-6 flex flex-col items-center justify-center">
-          <h2 className="text-base font-semibold font-heading mb-4">Threat Level</h2>
-          <ThreatLevelGauge level={threatLevel} />
-          <div className="grid grid-cols-2 gap-3 mt-6 w-full">
-            <div className="text-center p-2 rounded-lg bg-secondary/50">
-              <p className="text-lg font-bold text-destructive">{scamRate}%</p>
-              <p className="text-[10px] text-muted-foreground">Scam Rate</p>
-            </div>
-            <div className="text-center p-2 rounded-lg bg-secondary/50">
-              <p className="text-lg font-bold text-warning">{cyberRate}%</p>
-              <p className="text-[10px] text-muted-foreground">Cyber Attacks</p>
-            </div>
-          </div>
+    <section className="rounded-xl border border-border bg-card p-4 md:p-6">
+      <div className="mb-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div><h2 className="text-lg font-semibold">Verified incident breakdown</h2><p className="mt-1 text-sm text-muted-foreground">Counts use the selected period and the same reports as each table.</p></div>
+        <div className="flex flex-wrap gap-2" aria-label="Crime report chart filters">
+          <select aria-label="Reporting period" value={selectedPeriod} onChange={(event) => setSelectedPeriod(event.target.value)} className="h-9 rounded-md border border-input bg-background px-3 text-sm">{CRIME_PERIODS.map((period) => <option key={period.key} value={period.key}>{period.label}</option>)}</select>
+          {[["province", "Province"], ["category", "Category"], ["severity", "Severity"]].map(([value, label]) => <Button key={value} size="sm" variant={dimension === value ? "default" : "outline"} onClick={() => setDimension(value)}>{label}</Button>)}
         </div>
       </div>
+      {isLoading ? <div className="flex h-72 items-center justify-center text-sm text-muted-foreground">Loading Firestore reports…</div> : error ? <div className="flex h-72 items-center justify-center text-sm text-muted-foreground">Report breakdown unavailable.</div> : <CrimeComparisonChart analytics={selectedAnalytics} dimension={dimension} />}
+      {!isLoading && !error && <p className="mt-2 text-xs text-muted-foreground">High-risk verified provinces in this period: {highRiskProvinceCount}. Rejected reports are excluded.</p>}
+    </section>
 
-      {/* Recent Alerts & Quick Actions */}
-      <div className="grid lg:grid-cols-3 gap-4 md:gap-6">
-        <div className="lg:col-span-2 rounded-xl border border-border bg-card p-4 md:p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-semibold font-heading flex items-center gap-2">
-              <Bell className="w-4 h-4 text-primary" />
-              Recent Alerts
-            </h2>
-            <span className="text-xs text-muted-foreground">{displayAlerts.length} alerts</span>
-          </div>
-          <RecentAlertsList alerts={displayAlerts} />
-        </div>
-        <div className="hidden md:block rounded-xl border border-border bg-card p-4 md:p-6">
-          <h2 className="text-base font-semibold font-heading mb-4">Quick Actions</h2>
-          <QuickActions />
-        </div>
-      </div>
+    <div className="grid gap-4 lg:grid-cols-2">
+      <section className="rounded-xl border border-border bg-card p-4 md:p-5">
+        <header className="mb-3 flex items-center justify-between"><div><h2 className="font-semibold">Recent verified incidents</h2><p className="mt-1 text-xs text-muted-foreground">{selected.label} · confirmed reports only</p></div><ShieldCheck className="text-success" size={20}/></header>
+        {isLoading ? <p className="py-8 text-center text-sm text-muted-foreground">Loading incidents…</p> : error ? <p className="py-8 text-center text-sm text-muted-foreground">Incidents unavailable.</p> : recentVerified.length ? <div className="divide-y divide-border">{recentVerified.map((report) => <article key={report.id} className="py-3 first:pt-1"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="text-sm font-medium capitalize">{report.category}</h3><p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{report.description || "Verified incident. Detailed descriptions are restricted to the reporter and authorised administrators."}</p><p className="mt-2 flex items-center gap-1 text-[11px] text-muted-foreground"><MapPin size={12}/>{report.suburbOrArea ? `${report.suburbOrArea}, ` : ""}{report.city}, {report.province}</p></div><div className="shrink-0 text-right"><span className={cn("risk-pill", report.severity.toLowerCase())}>{report.severity}</span><p className="mt-2 text-[10px] text-muted-foreground">{shortDate(report.createdAt)}</p></div></div></article>)}</div> : <p className="py-8 text-center text-sm text-muted-foreground">No verified incidents in this period.</p>}
+      </section>
+
+      <section className="rounded-xl border border-warning/25 bg-card p-4 md:p-5">
+        <header className="mb-3 flex items-center justify-between"><div><h2 className="font-semibold">Pending reports</h2><p className="mt-1 text-xs text-muted-foreground">Displayed separately; not counted as confirmed crime.</p></div><Clock3 className="text-warning" size={20}/></header>
+        {isLoading ? <p className="py-8 text-center text-sm text-muted-foreground">Loading pending reports…</p> : error ? <p className="py-8 text-center text-sm text-muted-foreground">Pending reports unavailable.</p> : recentPending.length ? <div className="divide-y divide-border">{recentPending.map((report) => <article key={report.id} className="py-3 first:pt-1"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="text-sm font-medium capitalize">{report.category}</h3><p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{report.description}</p><p className="mt-2 flex items-center gap-1 text-[11px] text-muted-foreground"><MapPin size={12}/>{report.suburbOrArea}, {report.city}, {report.province}</p></div><span className="risk-pill medium">Pending</span></div></article>)}</div> : <p className="py-8 text-center text-sm text-muted-foreground">No pending reports in this period.</p>}
+      </section>
     </div>
-  );
+
+    <section className="rounded-xl border border-border bg-card p-4 md:p-5"><div className="mb-3 flex items-center gap-2"><Siren size={18} className="text-primary"/><h2 className="font-semibold">SafeGuard tools</h2></div><QuickActions /></section>
+  </div>;
 }

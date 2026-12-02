@@ -1,99 +1,353 @@
 import { useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { CircleMarker, MapContainer, Popup, TileLayer, useMap } from "react-leaflet";
+import { CircleMarker, MapContainer, Marker, Pane, TileLayer, Tooltip, useMap } from "react-leaflet";
+import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { motion } from "framer-motion";
-import { Activity, AlertTriangle, Bug, Eye, Info, LocateFixed, MapPin, Minus, Plus, ShieldAlert, X, Zap } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { firestoreApi } from "@/api/firestore";
-import { demoTrends } from "@/lib/demo-data";
+import { Activity, AlertTriangle, BarChart3, CalendarDays, Check, ChevronDown, Clock3, Crosshair, MapPin, MapPinned, Minus, Plus, Radar, Search, Shield, ShieldAlert, X } from "lucide-react";
+import { CRIME_CATEGORIES } from "@/api/firestore";
+import useCrimeReports from "@/hooks/useCrimeReports";
+import { getCrimeReportsErrorMessage } from "@/lib/firestore-errors";
 import { cn } from "@/lib/utils";
 
-const SOUTH_AFRICA_CENTER = [-29.2, 24];
-const SOUTH_AFRICA_BOUNDS = { south: -35.3, north: -22, west: 16.2, east: 33.2 };
-const PROVINCES = [["Eastern Cape", [-32.3, 26.5]], ["Free State", [-28.6, 26.7]], ["Gauteng", [-26.1, 28.1]], ["KwaZulu-Natal", [-28.7, 30.6]], ["Limpopo", [-23.8, 29.8]], ["Mpumalanga", [-25.4, 30.7]], ["North West", [-25.8, 25.8]], ["Northern Cape", [-29.5, 21]], ["Western Cape", [-33.3, 19.5]]];
-const PLACE_MATCHES = [
-  [/johannesburg|sandton|soweto|midrand|m1|pretoria|gauteng/i, [-26.2041, 28.0473], "Gauteng"], [/cape town|western cape/i, [-33.9249, 18.4241], "Western Cape"],
-  [/durban|kwazulu|kzn/i, [-29.8587, 31.0218], "KwaZulu-Natal"], [/gqeberha|port elizabeth|eastern cape|east london/i, [-33.9608, 25.6022], "Eastern Cape"],
-  [/bloemfontein|free state/i, [-29.0852, 26.1596], "Free State"], [/polokwane|limpopo/i, [-23.9045, 29.4689], "Limpopo"],
-  [/nelspruit|mbombela|mpumalanga/i, [-25.4753, 30.9694], "Mpumalanga"], [/rustenburg|north west/i, [-25.6715, 27.2426], "North West"],
-];
-const typeConfig = { hijacking: { icon: Zap, color: "#b91c1c" }, robbery: { icon: AlertTriangle, color: "#b91c1c" }, scam: { icon: ShieldAlert, color: "#ca8a04" }, phishing: { icon: ShieldAlert, color: "#ca8a04" }, identity_theft: { icon: ShieldAlert, color: "#ca8a04" }, fraud: { icon: AlertTriangle, color: "#ca8a04" }, human_trafficking: { icon: Eye, color: "#7e22ce" }, cyber_attack: { icon: Bug, color: "#0f766e" } };
-const severityStyles = { low: "border-success/30 bg-success/10 text-success", medium: "border-warning/30 bg-warning/10 text-warning", high: "border-destructive/30 bg-destructive/10 text-destructive", critical: "border-destructive/50 bg-destructive/20 text-destructive" };
+const SOUTH_AFRICA_BOUNDS = L.latLngBounds([-34.9, 16.45], [-22.1, 32.9]);
+const KNOWN_CITY_CENTERS = {
+  bloemfontein: [-29.118, 26.229],
+  "cape town": [-33.9249, 18.4241],
+  durban: [-29.8587, 31.0218],
+  gqeberha: [-33.9608, 25.6022],
+  johannesburg: [-26.2041, 28.0473],
+  kimberley: [-28.7282, 24.7499],
+  mbombela: [-25.4753, 30.9694],
+  pietermaritzburg: [-29.6006, 30.3794],
+  polokwane: [-23.9045, 29.4689],
+  pretoria: [-25.7479, 28.2293],
+  rustenburg: [-25.66555, 27.24222],
+};
+const SEVERITY_COLORS = { Low: "#25d366", Medium: "#ffc326", High: "#ff9f0a", Critical: "#ff3939" };
+const REPORT_STATUSES = ["Verified"];
+const SEVERITY_RANK = { Low: 1, Medium: 2, High: 3, Critical: 4 };
+const HEAT_SIZES = { Low: 132, Medium: 166, High: 198, Critical: 228 };
+const validCoordinates = (report) => Number.isFinite(report.latitude) && report.latitude >= -35.3 && report.latitude <= -22 && Number.isFinite(report.longitude) && report.longitude >= 16 && report.longitude <= 33.5;
+const mapCoordinates = (report) => {
+  const knownCenter = KNOWN_CITY_CENTERS[String(report.city || "").trim().toLowerCase()];
+  const coordinates = [report.latitude, report.longitude];
+  if (!knownCenter) return coordinates;
+  const closeToReportedCity = validCoordinates(report) && L.latLng(coordinates).distanceTo(L.latLng(knownCenter)) <= 45_000;
+  return closeToReportedCity ? coordinates : knownCenter;
+};
+const reportForMap = (report) => {
+  const [latitude, longitude] = mapCoordinates(report);
+  return { ...report, latitude, longitude };
+};
+const dateOf = (value) => value?.toDate ? value.toDate() : value ? new Date(value) : null;
+const ageHours = (report) => {
+  const date = dateOf(report.createdAt);
+  return date && !Number.isNaN(date.getTime()) ? (Date.now() - date.getTime()) / 3600000 : null;
+};
+const ageLabel = (report) => {
+  const age = ageHours(report);
+  if (age == null) return "Time unavailable";
+  if (age < 1) return "Less than 1h ago";
+  if (age < 24) return `${Math.floor(age)}h ago`;
+  return `${Math.floor(age / 24)}d ago`;
+};
+const fullDateLabel = (value) => { const date = dateOf(value); return date && !Number.isNaN(date.getTime()) ? date.toLocaleString() : "Time unavailable"; };
+const displayCategory = (value) => String(value || "Unknown incident").replace(/_/g, " ");
 
-const asNumber = (value) => Number.isFinite(Number(value)) ? Number(value) : null;
-const isSouthAfricanPoint = ([latitude, longitude]) => latitude >= SOUTH_AFRICA_BOUNDS.south && latitude <= SOUTH_AFRICA_BOUNDS.north && longitude >= SOUTH_AFRICA_BOUNDS.west && longitude <= SOUTH_AFRICA_BOUNDS.east;
-const foreignLocationPattern = /myanmar|zimbabwe|mozambique|botswana|namibia|lesotho|eswatini|swaziland|south africa\s*\/|international|overseas/i;
-const offsetFor = (id) => { const hash = String(id || "spot").split("").reduce((total, char) => ((total * 31) + char.charCodeAt(0)) >>> 0, 7); return [((hash % 19) - 9) * 0.018, (((Math.floor(hash / 19)) % 19) - 9) * 0.018]; };
-const coordinatePair = (trend) => {
-  const latitude = asNumber(trend.latitude ?? trend.lat ?? trend.coordinates?.[0] ?? trend.coordinates?.lat ?? trend.geo?.latitude);
-  const longitude = asNumber(trend.longitude ?? trend.lng ?? trend.coordinates?.[1] ?? trend.coordinates?.lng ?? trend.geo?.longitude);
-  return latitude !== null && longitude !== null && Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180 ? [latitude, longitude] : null;
-};
-const locate = (trend) => {
-  const directCoordinates = coordinatePair(trend);
-  if (directCoordinates && isSouthAfricanPoint(directCoordinates)) return { ...trend, coordinates: directCoordinates, mapLabel: trend.location || "Reported location", province: null, isApproximate: false };
-  const place = PLACE_MATCHES.find(([pattern]) => pattern.test(`${trend.location || ""} ${trend.title || ""}`));
-  if (!place) return null;
-  const [latitudeOffset, longitudeOffset] = offsetFor(trend.id);
-  return { ...trend, coordinates: [place[1][0] + latitudeOffset, place[1][1] + longitudeOffset], mapLabel: place[2], province: place[2], isApproximate: true };
-};
-const isSouthAfricanTrend = (trend) => {
-  const directCoordinates = coordinatePair(trend);
-  if (directCoordinates) return isSouthAfricanPoint(directCoordinates);
-  return !foreignLocationPattern.test(`${trend.location || ""} ${trend.title || ""} ${trend.description || ""}`);
-};
-const severityForProvince = (reports, nationalSignals) => reports >= 250 ? "critical" : reports >= 100 ? "high" : reports > 0 || nationalSignals > 0 ? "medium" : "low";
-const severityWeight = { low: 1, medium: 2, high: 3, critical: 4 };
-
-function MapViewport({ spots, selectedSpot, viewportKey }) {
+function MapActions() {
   const map = useMap();
-  useEffect(() => { const refresh = () => map.invalidateSize({ animate: false }); const timer = window.setTimeout(refresh, 80); window.addEventListener("resize", refresh); return () => { window.clearTimeout(timer); window.removeEventListener("resize", refresh); }; }, [map]);
-  useEffect(() => { if (selectedSpot?.coordinates) map.flyTo(selectedSpot.coordinates, Math.max(map.getZoom(), 8), { duration: 0.45 }); else if (spots.length > 1) map.fitBounds(spots.map((spot) => spot.coordinates), { padding: [28, 28], maxZoom: 6, animate: true }); else map.setView(SOUTH_AFRICA_CENTER, 5); }, [map, selectedSpot, spots, viewportKey]);
+  useEffect(() => {
+    const container = map.getContainer();
+    let resizeFrame = 0;
+    const handleResize = () => {
+      if (resizeFrame) return;
+      resizeFrame = window.requestAnimationFrame(() => {
+        resizeFrame = 0;
+        const frameHeight = container.parentElement?.clientHeight || 0;
+        if (frameHeight > 0 && Math.abs(container.clientHeight - frameHeight) > 1) {
+          container.style.flex = `0 0 ${frameHeight}px`;
+          container.style.height = `${frameHeight}px`;
+        }
+        map.invalidateSize({ pan: false });
+      });
+    };
+    const timer = window.setTimeout(handleResize, 80);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(handleResize);
+    observer?.observe(container);
+    if (container.parentElement) observer?.observe(container.parentElement);
+    window.addEventListener("resize", handleResize);
+    return () => { window.clearTimeout(timer); window.cancelAnimationFrame(resizeFrame); observer?.disconnect(); window.removeEventListener("resize", handleResize); };
+  }, [map]);
+  const stopMapEvent = (event) => { event.preventDefault(); event.stopPropagation(); };
+  return <div onMouseDown={stopMapEvent} onDoubleClick={stopMapEvent} className="threat-map-actions absolute bottom-4 right-3 z-[500] flex flex-col overflow-hidden rounded-lg shadow-lg">
+    <button type="button" aria-label="Zoom in" onClick={(event) => { stopMapEvent(event); map.zoomIn(); }} className="grid h-9 w-9 place-items-center border-b border-border hover:bg-secondary"><Plus size={17}/></button>
+    <button type="button" aria-label="Zoom out" onClick={(event) => { stopMapEvent(event); map.zoomOut(); }} className="grid h-9 w-9 place-items-center border-b border-border hover:bg-secondary"><Minus size={17}/></button>
+    <button type="button" aria-label="Reset map view to South Africa" onClick={(event) => { stopMapEvent(event); map.fitBounds(SOUTH_AFRICA_BOUNDS, { padding: [18, 18] }); }} className="grid h-9 w-9 place-items-center hover:bg-secondary"><Crosshair size={16}/></button>
+  </div>;
+}
+
+function FocusSelected({ report }) {
+  const map = useMap();
+  useEffect(() => {
+    if (report) map.flyTo([report.latitude, report.longitude], Math.max(map.getZoom(), 8), { duration: 0.45 });
+  }, [map, report?.id]);
   return null;
 }
-function MapControls() { const map = useMap(); return <div className="absolute bottom-4 right-3 z-[500] flex flex-col overflow-hidden rounded-lg border border-border bg-card shadow-lg"><button type="button" aria-label="Zoom in" onClick={() => map.zoomIn()} className="grid h-9 w-9 place-items-center border-b border-border text-primary hover:bg-primary hover:text-primary-foreground"><Plus className="h-4 w-4" /></button><button type="button" aria-label="Zoom out" onClick={() => map.zoomOut()} className="grid h-9 w-9 place-items-center text-primary hover:bg-primary hover:text-primary-foreground"><Minus className="h-4 w-4" /></button></div>; }
+
+function FitToReports({ reports, mode, focusReport }) {
+  const map = useMap();
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      map.invalidateSize();
+      if (reports.length === 0) {
+        map.fitBounds(SOUTH_AFRICA_BOUNDS, { padding: [18, 18], animate: true });
+        return;
+      }
+      // A regional extent makes incident data hard to read. Start at street
+      // level around one report; selecting another item in the feed switches
+      // the map and the detail panel to that incident.
+      const latest = focusReport || [...reports].sort((a, b) => (ageHours(a) ?? Infinity) - (ageHours(b) ?? Infinity))[0];
+      map.flyTo([latest.latitude, latest.longitude], 13, { duration: 0.5 });
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [map, reports, mode, focusReport]);
+  return null;
+}
+
+const createHeatIcon = (report) => {
+  const size = HEAT_SIZES[report.severity] || HEAT_SIZES.Medium;
+  const icon = L.divIcon({
+    className: "hotspot-heat-icon",
+    html: `<span class="hotspot-heat-blob hotspot-heat-${String(report.severity || "medium").toLowerCase()}" style="--heat-size:${size}px"></span>`,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+  });
+  return icon;
+};
+
+function IncidentLayers({ reports, selectedId, onSelect, mode }) {
+  const map = useMap();
+  const [viewRevision, setViewRevision] = useState(0);
+  useEffect(() => {
+    const updateView = () => setViewRevision((revision) => revision + 1);
+    map.on("zoomend moveend resize", updateView);
+    return () => map.off("zoomend moveend resize", updateView);
+  }, [map]);
+
+  const displayGroups = useMemo(() => {
+    const points = reports.map((report) => ({ report, point: map.latLngToContainerPoint([report.latitude, report.longitude]) }));
+    const radius = 48;
+    const radiusSquared = radius * radius;
+    const parents = points.map((_, index) => index);
+    const find = (index) => {
+      while (parents[index] !== index) {
+        parents[index] = parents[parents[index]];
+        index = parents[index];
+      }
+      return index;
+    };
+    const join = (first, second) => {
+      const firstRoot = find(first);
+      const secondRoot = find(second);
+      if (firstRoot !== secondRoot) parents[secondRoot] = firstRoot;
+    };
+    const cells = new Map();
+    points.forEach(({ point }, index) => {
+      const cellX = Math.floor(point.x / radius);
+      const cellY = Math.floor(point.y / radius);
+      for (let x = cellX - 1; x <= cellX + 1; x += 1) {
+        for (let y = cellY - 1; y <= cellY + 1; y += 1) {
+          for (const nearbyIndex of cells.get(`${x}:${y}`) || []) {
+            const other = points[nearbyIndex].point;
+            const dx = point.x - other.x;
+            const dy = point.y - other.y;
+            if (dx * dx + dy * dy <= radiusSquared) join(index, nearbyIndex);
+          }
+        }
+      }
+      const key = `${cellX}:${cellY}`;
+      cells.set(key, [...(cells.get(key) || []), index]);
+    });
+
+    const grouped = new Map();
+    points.forEach((item, index) => {
+      const root = find(index);
+      grouped.set(root, [...(grouped.get(root) || []), item.report]);
+    });
+    return [...grouped.values()].map((items) => {
+      const severity = items.reduce((highest, report) => (SEVERITY_RANK[report.severity] || 0) > (SEVERITY_RANK[highest] || 0) ? report.severity : highest, "Low");
+      const latitude = items.reduce((sum, report) => sum + report.latitude, 0) / items.length;
+      const longitude = items.reduce((sum, report) => sum + report.longitude, 0) / items.length;
+      if (items.length === 1) return { type: "incident", report: items[0] };
+      const statusCounts = items.reduce((counts, report) => ({ ...counts, [report.verificationStatus]: (counts[report.verificationStatus] || 0) + 1 }), {});
+      const bounds = L.latLngBounds(items.map((report) => [report.latitude, report.longitude]));
+      return { type: "cluster", items, severity, latitude, longitude, statusCounts, bounds };
+    });
+  }, [map, reports, viewRevision]);
+
+  const openCluster = (cluster) => {
+    const bounds = cluster.bounds;
+    if (bounds.getNorthEast().equals(bounds.getSouthWest())) {
+      map.setView(bounds.getCenter(), Math.min(map.getZoom() + 2, 18));
+      return;
+    }
+    map.fitBounds(bounds, { padding: [48, 48], maxZoom: 16, animate: true });
+  };
+
+  return <>
+    {mode === "operations" && reports.map((report) => {
+      const color = SEVERITY_COLORS[report.severity] || SEVERITY_COLORS.Medium;
+      return <CircleMarker key={`operations-halo-${report.id}`} center={[report.latitude, report.longitude]} radius={24} interactive={false} pathOptions={{ className: "threat-ops-halo", color, fillColor: color, fillOpacity: 0.24, weight: 0 }} />;
+    })}
+    {mode === "hotspots" && <Pane name="hotspot-heat-layer" style={{ zIndex: 350 }}>
+      {reports.filter((report) => report.verificationStatus === "Verified").map((report) => <Marker key={`heat-${report.id}`} position={[report.latitude, report.longitude]} icon={createHeatIcon(report)} pane="hotspot-heat-layer" eventHandlers={{ click: () => onSelect(report) }} />)}
+    </Pane>}
+    {mode === "standard" && reports.filter((report) => report.verificationStatus === "Verified").map((report) => {
+      const color = SEVERITY_COLORS[report.severity] || SEVERITY_COLORS.Medium;
+      const severityRadius = { Low: 21, Medium: 27, High: 34, Critical: 42 }[report.severity] || 27;
+      return <CircleMarker key={`density-${report.id}`} center={[report.latitude, report.longitude]} radius={severityRadius} interactive={false} pathOptions={{ className: `threat-heat threat-heat-${report.severity.toLowerCase()}`, color, fillColor: color, fillOpacity: 0.34, weight: 0 }} />;
+    })}
+    {mode !== "hotspots" && displayGroups.map((group) => {
+      if (group.type === "incident") {
+        const { report } = group;
+        const color = SEVERITY_COLORS[report.severity] || SEVERITY_COLORS.Medium;
+        const isRejected = report.verificationStatus === "Rejected";
+        const markerColor = isRejected ? "#707b8d" : report.verificationStatus === "Pending" ? "#ffd166" : "#f8fbff";
+        return <CircleMarker key={report.id} center={[report.latitude, report.longitude]} radius={selectedId === report.id ? 12 : 8} pathOptions={{ className: "threat-marker", color: markerColor, fillColor: color, fillOpacity: report.verificationStatus === "Verified" ? 0.98 : report.verificationStatus === "Pending" ? 0.78 : 0.42, weight: 2, dashArray: isRejected ? "3 4" : undefined }} eventHandlers={{ click: () => onSelect(report) }}>
+          <Tooltip direction="top" offset={[0, -8]}>{report.category} · {report.severity} · {report.verificationStatus}</Tooltip>
+        </CircleMarker>;
+      }
+      const icon = L.divIcon({ className: `crime-cluster-icon crime-cluster-${group.severity.toLowerCase()}`, html: `<span>${group.items.length}</span>`, iconSize: [46, 46], iconAnchor: [23, 23] });
+      const statusSummary = REPORT_STATUSES.filter((status) => group.statusCounts[status]).map((status) => `${group.statusCounts[status]} ${status.toLowerCase()}`).join(" · ");
+      return <Marker key={`cluster-${group.items.map((item) => item.id).sort().join("-")}`} position={[group.latitude, group.longitude]} icon={icon} eventHandlers={{ click: () => openCluster(group) }}>
+        <Tooltip direction="top" offset={[0, -18]}>{group.items.length} nearby reports · {statusSummary} · Click to zoom</Tooltip>
+      </Marker>;
+    })}
+  </>;
+}
 
 export default function ThreatMap() {
-  const [selectedSpot, setSelectedSpot] = useState(null); const [activeFilter, setActiveFilter] = useState("all");
-  const { data: storedTrends = [], isLoading, isError } = useQuery({ queryKey: ["crime-trends"], queryFn: () => firestoreApi.crimeTrends.list(100), initialData: [], refetchInterval: 300000, staleTime: 60000 });
-  const sourceTrends = storedTrends.length ? storedTrends : demoTrends;
-  const southAfricanTrends = useMemo(() => sourceTrends.filter(isSouthAfricanTrend), [sourceTrends]);
-  const categories = useMemo(() => ["all", ...new Set(southAfricanTrends.map((trend) => trend.category).filter(Boolean))], [southAfricanTrends]);
-  const visibleTrends = useMemo(() => activeFilter === "all" ? southAfricanTrends : southAfricanTrends.filter((trend) => trend.category === activeFilter), [activeFilter, southAfricanTrends]);
-  const mappedTrends = useMemo(() => visibleTrends.map(locate).filter(Boolean), [visibleTrends]);
-  const unlocatedTrends = useMemo(() => visibleTrends.filter((trend) => !locate(trend)), [visibleTrends]);
-  const nationalThreatMarkers = useMemo(() => {
-    if (!unlocatedTrends.length) return [];
-    const leadingTrend = [...unlocatedTrends].sort((first, second) => (severityWeight[second.severity] || 0) - (severityWeight[first.severity] || 0))[0];
-    return PROVINCES.map(([name, coordinates]) => ({
-      id: `national-signal-${name}`,
-      title: `${leadingTrend.title} - national signal`,
-      category: leadingTrend.category,
-      severity: leadingTrend.severity || "medium",
-      reported_count: 0,
-      nationalSignals: unlocatedTrends.length,
-      coordinates: [coordinates[0] + 0.18, coordinates[1] + 0.18],
-      mapLabel: name,
-      isNationalSignal: true,
-      isApproximate: true,
-    }));
-  }, [unlocatedTrends]);
-  const provinceCoverage = useMemo(() => PROVINCES.map(([name, coordinates]) => {
-    const reports = mappedTrends.filter((trend) => trend.province === name).reduce((sum, trend) => sum + (Number(trend.reported_count) || 0), 0);
-    return { name, coordinates, reports, nationalSignals: unlocatedTrends.length, severity: severityForProvince(reports, unlocatedTrends.length) };
-  }), [mappedTrends, unlocatedTrends.length]);
-  const viewportSpots = useMemo(() => mappedTrends.length ? [...mappedTrends, ...nationalThreatMarkers] : PROVINCES.map(([name, coordinates]) => ({ id: name, coordinates })), [mappedTrends, nationalThreatMarkers]);
-  const viewportKey = useMemo(() => `${activeFilter}:${viewportSpots.map((spot) => spot.id).join(",")}`, [activeFilter, viewportSpots]);
-  return <div className="mx-auto max-w-7xl space-y-5 p-4 md:space-y-6 md:p-8">
-    <motion.div initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }}><h1 className="text-2xl font-bold font-heading md:text-3xl">Threat <span className="text-primary">Map</span></h1><p className="mt-1 text-sm text-muted-foreground">Location-aware crime intelligence across South Africa</p></motion.div>
-    <div className="-mx-4 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0" aria-label="Filter threat map by category"><div className="flex w-max gap-2">{categories.map((category) => <Button key={category} size="sm" variant={activeFilter === category ? "default" : "outline"} onClick={() => { setActiveFilter(category); setSelectedSpot(null); }} aria-pressed={activeFilter === category} className="shrink-0 text-xs capitalize">{category.replace(/_/g, " ")}</Button>)}</div></div>
-    {isError && <div className="rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning">Live map data could not be loaded. Showing baseline intelligence.</div>}
-    <div className="grid gap-4 lg:grid-cols-4 lg:gap-6"><motion.section initial={{ opacity: 0, scale: 0.99 }} animate={{ opacity: 1, scale: 1 }} className="relative overflow-hidden rounded-xl border border-border bg-card lg:col-span-3"><MapContainer center={SOUTH_AFRICA_CENTER} zoom={5} zoomControl={false} scrollWheelZoom={false} preferCanvas className="h-[360px] w-full sm:h-[480px] lg:h-[560px]" aria-label="South Africa crime trend map"><TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" /><MapViewport spots={viewportSpots} selectedSpot={selectedSpot} viewportKey={viewportKey} /><MapControls />
-      {provinceCoverage.map((province) => { const color = province.severity === "critical" || province.severity === "high" ? "#b91c1c" : province.severity === "medium" ? "#ca8a04" : "#15803d"; return <CircleMarker key={province.name} center={province.coordinates} radius={Math.min(14, 6 + Math.sqrt(province.reports || 0) / 2)} pathOptions={{ color, fillColor: color, fillOpacity: province.reports ? 0.46 : 0.22, weight: selectedSpot?.id === `province-${province.name}` ? 4 : 2 }} eventHandlers={{ click: () => setSelectedSpot({ id: `province-${province.name}`, title: `${province.name} provincial monitoring`, mapLabel: province.name, category: "province", severity: province.severity, reported_count: province.reports, nationalSignals: province.nationalSignals, coordinates: province.coordinates }) }}><Popup><strong>{province.name}</strong><p>{province.reports} local reports</p><p>{province.nationalSignals} national signals monitored</p></Popup></CircleMarker>; })}
-      {[...nationalThreatMarkers, ...mappedTrends].map((spot) => { const color = typeConfig[spot.category]?.color || "#0f766e"; const radius = spot.isNationalSignal ? 7 : Math.min(24, Math.max(8, Math.sqrt(Number(spot.reported_count) || 1) * 1.6)); return <CircleMarker key={spot.id} center={spot.coordinates} radius={radius} pathOptions={{ color, fillColor: color, fillOpacity: spot.isNationalSignal ? 0.72 : 0.56, weight: selectedSpot?.id === spot.id ? 4 : 2 }} eventHandlers={{ click: () => setSelectedSpot(spot) }}><Popup><strong>{spot.title}</strong><p>{spot.mapLabel}{spot.isNationalSignal ? " (province monitoring)" : spot.isApproximate ? " (approximate)" : ""}</p><p>{spot.isNationalSignal ? `${spot.nationalSignals} national signals monitored` : `${spot.reported_count || 0} reports`}</p></Popup></CircleMarker>; })}</MapContainer><div className="pointer-events-none absolute left-3 top-3 rounded-lg border border-border/70 bg-card/90 px-3 py-2 text-[11px] text-muted-foreground shadow-lg backdrop-blur"><div className="flex items-center gap-1.5 font-medium text-foreground"><LocateFixed className="h-3.5 w-3.5 text-primary" /> South Africa monitoring</div><p className="mt-0.5">Select a marker for details</p></div><div className="flex items-start gap-1.5 border-t border-border px-4 py-2.5 text-[11px] text-muted-foreground"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" /> Each province shows an active national-threat signal when national intelligence is present. Larger markers are local, location-tagged reports.</div></motion.section>
-      <aside className="space-y-4">{selectedSpot ? <section className="rounded-xl border border-primary/25 bg-card p-4"><div className="mb-3 flex items-start justify-between gap-3"><div className="flex min-w-0 items-center gap-2">{(() => { const Icon = typeConfig[selectedSpot.category]?.icon || Activity; return <Icon className="h-5 w-5 shrink-0 text-primary" />; })()}<h2 className="truncate font-semibold">{selectedSpot.mapLabel}</h2></div><button type="button" aria-label="Clear selected marker" onClick={() => setSelectedSpot(null)} className="rounded-md p-1 text-muted-foreground hover:bg-secondary hover:text-foreground"><X className="h-4 w-4" /></button></div><p className="text-sm font-medium">{selectedSpot.title}</p><div className="mt-3 space-y-2 text-sm"><div className="flex justify-between gap-2"><span className="text-muted-foreground">Category</span><Badge variant="outline" className="text-[10px]">{selectedSpot.category?.replace(/_/g, " ")}</Badge></div><div className="flex justify-between gap-2"><span className="text-muted-foreground">Severity</span><Badge className={cn("border text-[10px]", severityStyles[selectedSpot.severity] || severityStyles.medium)}>{selectedSpot.severity || "medium"}</Badge></div><div className="flex justify-between gap-2"><span className="text-muted-foreground">Local reports</span><span className="font-semibold">{selectedSpot.reported_count || 0}</span></div>{selectedSpot.nationalSignals !== undefined && <div className="flex justify-between gap-2"><span className="text-muted-foreground">National signals</span><span className="font-semibold">{selectedSpot.nationalSignals}</span></div>}</div></section> : <section className="rounded-xl border border-border bg-card p-5 text-center"><MapPin className="mx-auto mb-2 h-8 w-8 text-muted-foreground" /><p className="text-xs text-muted-foreground">Every South African province is monitored. Select a marker to inspect its current status.</p></section>}<section className="rounded-xl border border-border bg-card p-4"><h2 className="mb-3 text-sm font-semibold">South Africa coverage</h2><p className="text-2xl font-bold text-primary">9 provinces</p><p className="mt-1 text-xs text-muted-foreground">{isLoading ? "Loading intelligence..." : `${mappedTrends.length} local markers, ${unlocatedTrends.length} national signals`}</p><div className="mt-4 grid grid-cols-2 gap-2">{provinceCoverage.map((province) => <button type="button" key={`coverage-${province.name}`} onClick={() => setSelectedSpot({ id: `province-${province.name}`, title: `${province.name} provincial monitoring`, mapLabel: province.name, category: "province", severity: province.severity, reported_count: province.reports, nationalSignals: province.nationalSignals, coordinates: province.coordinates })} className="rounded-lg border border-border bg-secondary/40 px-2 py-2 text-left text-[10px] font-medium text-foreground transition-colors hover:border-primary/50 hover:bg-primary/10"><span className="block truncate">{province.name}</span><span className={cn("mt-1 block capitalize", severityStyles[province.severity]?.split(" ").find((style) => style.startsWith("text-")))}>{province.severity}</span></button>)}</div></section></aside>
+  const [selected, setSelected] = useState(null);
+  const [mode, setMode] = useState("operations");
+  const [severity, setSeverity] = useState("all");
+  const [search, setSearch] = useState("");
+  const [province, setProvince] = useState("all");
+  const [city, setCity] = useState("all");
+  const [period, setPeriod] = useState("720");
+  const [category, setCategory] = useState("all");
+  const { reports, isLoading, error } = useCrimeReports();
+
+  const positionedReports = useMemo(() => reports.map(reportForMap), [reports]);
+  const cities = useMemo(() => [...new Set(positionedReports.filter((report) => {
+    const age = ageHours(report);
+    return validCoordinates(report)
+      && REPORT_STATUSES.includes(report.verificationStatus)
+      && (province === "all" || report.province === province)
+      && (category === "all" || report.category === category)
+      && (period === "all" || (age != null && age >= 0 && age <= Number(period)));
+  }).map((report) => report.city).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [positionedReports, province, category, period]);
+
+  const filtered = useMemo(() => positionedReports.filter((report) => {
+    const age = ageHours(report);
+    const query = search.trim().toLowerCase();
+    return validCoordinates(report)
+      && REPORT_STATUSES.includes(report.verificationStatus)
+      && (province === "all" || report.province === province)
+      && (city === "all" || report.city === city)
+      && (category === "all" || report.category === category)
+      && (severity === "all" || report.severity === severity)
+      && (period === "all" || (age != null && age >= 0 && age <= Number(period)))
+      && (!query || `${report.category} ${report.province} ${report.city}`.toLowerCase().includes(query));
+  }), [positionedReports, province, city, category, period, search, severity]);
+
+  const recent = [...filtered].sort((a, b) => (ageHours(a) ?? Infinity) - (ageHours(b) ?? Infinity)).slice(0, 5);
+  const latestIncident = recent[0] || null;
+  const active = filtered.find((report) => report.id === selected?.id) || latestIncident || filtered[0] || null;
+  const verifiedReports = filtered.filter((report) => report.verificationStatus === "Verified");
+  const highRiskCount = verifiedReports.filter((report) => ["High", "Critical"].includes(report.severity)).length;
+  const cityCount = new Set(filtered.map((report) => report.city)).size;
+  const activeCityReports = active ? verifiedReports.filter((report) => report.city?.toLowerCase() === active.city?.toLowerCase() && report.province === active.province) : [];
+  const activeCityCategories = CRIME_CATEGORIES.map((name) => ({ name, count: activeCityReports.filter((report) => report.category === name).length })).filter((item) => item.count).sort((a, b) => b.count - a.count);
+  const activeCityRecent = [...activeCityReports].sort((a, b) => (ageHours(a) ?? Infinity) - (ageHours(b) ?? Infinity)).slice(0, 4);
+  const activeCityRiskCount = activeCityReports.filter((report) => ["High", "Critical"].includes(report.severity)).length;
+  const last24HourCount = verifiedReports.filter((report) => { const age = ageHours(report); return age != null && age >= 0 && age <= 24; }).length;
+  const invalidLocationCount = positionedReports.filter((report) => !validCoordinates(report) || !SOUTH_AFRICA_BOUNDS.contains(mapCoordinates(report))).length;
+  const focusReport = filtered.find((report) => report.id === selected?.id) || latestIncident;
+
+  const activity = Array.from({ length: 24 }, (_, index) => verifiedReports.filter((report) => {
+    const age = ageHours(report);
+    return age != null && Math.floor(age) === 23 - index;
+  }).length);
+  const activityMaximum = Math.max(1, ...activity);
+  const activityPoints = activity.map((count, index) => `${index * (720 / 23)},${108 - (count / activityMaximum) * 84}`);
+  const categoryFrequencies = CRIME_CATEGORIES.map((name) => ({ name, count: verifiedReports.filter((report) => report.category === name).length })).filter((item) => item.count > 0).sort((a, b) => b.count - a.count).slice(0, 6);
+  const highestFrequency = Math.max(1, ...categoryFrequencies.map((item) => item.count));
+  const tileUrl = mode === "standard"
+    ? "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+    : "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+
+  return <div className={cn("threat-dashboard mx-auto max-w-[1600px] space-y-4 p-3 md:p-5", `mode-${mode}`)}>
+    <header className="threat-page-heading">
+      <div><p className="threat-eyebrow"><span className="threat-live-dot"/>{error ? "Connection issue" : isLoading ? "Connecting to live reports" : "Verified community intelligence"}</p><h1>Threat <span>Map</span></h1><p className="threat-page-subtitle">Explore verified physical crime reports across South Africa. Filters, incident context and map layers update together.</p></div>
+      <div className="threat-page-period"><span>Selected period</span><strong>{period === "all" ? "All available history" : period === "24" ? "Last 24 hours" : period === "168" ? "Last 7 days" : "Last 30 days"}</strong><small>{filtered.length} matching reports</small></div>
+    </header>
+    <div className="grid gap-2 xl:grid-cols-[minmax(180px,1fr)_minmax(155px,.8fr)_minmax(160px,.85fr)_minmax(135px,.7fr)_minmax(165px,.8fr)]">
+      <label className="threat-control flex min-w-0 items-center gap-2 px-3"><Search size={18}/><input aria-label="Search crime reports" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search location or crime..."/></label>
+      <label className="threat-control flex items-center gap-2 px-3"><CalendarDays size={18}/><select aria-label="Time range" value={period} onChange={(event) => { setPeriod(event.target.value); setCity("all"); }}><option value="24">Last 24 hours</option><option value="168">Last 7 days</option><option value="720">Last 30 days</option><option value="all">All history</option></select><ChevronDown size={15}/></label>
+      <label className="threat-control flex items-center gap-2 px-3"><MapPin size={18}/><select aria-label="Province" value={province} onChange={(event) => { setProvince(event.target.value); setCity("all"); }}><option value="all">All Provinces</option>{["Eastern Cape", "Free State", "Gauteng", "KwaZulu-Natal", "Limpopo", "Mpumalanga", "North West", "Northern Cape", "Western Cape"].map((name) => <option key={name} value={name}>{name}</option>)}</select><ChevronDown size={15}/></label>
+      <label className="threat-control flex items-center gap-2 px-3"><MapPin size={18}/><select aria-label="City" value={city} onChange={(event) => setCity(event.target.value)}><option value="all">All Cities</option>{cities.map((name) => <option key={name} value={name}>{name}</option>)}</select><ChevronDown size={15}/></label>
+      <label className="threat-control flex items-center gap-2 px-3"><Shield size={18}/><select aria-label="Crime category" value={category} onChange={(event) => { setCategory(event.target.value); setCity("all"); }}><option value="all">All Categories</option>{CRIME_CATEGORIES.map((value) => <option key={value} value={value}>{value.replace(/_/g, " ")}</option>)}</select><ChevronDown size={15}/></label>
+    </div>
+    <section className="threat-mode-switch" aria-label="Threat map display mode">
+      <div className="threat-mode-heading"><div><h2>Map mode</h2><p>{mode === "standard" ? "Explore verified incidents on the satellite map." : mode === "hotspots" ? "See incident density and frequency at a glance." : "Review incidents on a street map with severity filters."}</p></div>
+        <div className="threat-mode-options">
+          {[{ id: "standard", label: "Standard", Icon: MapPinned }, { id: "hotspots", label: "Hotspot analytics", Icon: Radar }, { id: "operations", label: "Operations", Icon: Activity }].map(({ id, label, Icon }) => <button type="button" key={id} aria-pressed={mode === id} onClick={() => setMode(id)}><Icon size={16}/><span>{label}</span></button>)}
+        </div>
+      </div>
+      {mode === "operations" && <div className="threat-severity-filters" aria-label="Filter incidents by severity">{["all", "Low", "Medium", "High", "Critical"].map((value) => <button type="button" key={value} aria-pressed={severity === value} onClick={() => setSeverity(value)}>{value === "all" ? "All severity levels" : value}</button>)}</div>}
+    </section>
+    <div className="flex flex-wrap items-center justify-between gap-2"><span className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-semibold text-emerald-300">Physical crime reports only</span><span className="text-xs text-muted-foreground">{isLoading ? "Connecting to live reports…" : `${filtered.length} reports shown · ${verifiedReports.length} verified`}{filtered.length > 1 && " · Select a feed item to focus that incident"}</span></div>
+    {error && <p role="alert" className="text-sm text-amber-300">{getCrimeReportsErrorMessage(error)}</p>}
+    {invalidLocationCount > 0 && <p role="status" className="text-xs text-amber-300">{invalidLocationCount} report(s) with missing or out-of-range coordinates are excluded from the map and statistics.</p>}
+
+    <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">{[[ShieldAlert, verifiedReports.length, "Verified incidents", "cyan"], [AlertTriangle, highRiskCount, "High / critical", "red"], [MapPin, cityCount, "Cities represented", "amber"], [Activity, last24HourCount, "Reported in last 24h", "green"]].map(([Icon, value, title, color]) => <div key={title} className={`threat-stat ${color}`}><span className="threat-stat-icon"><Icon size={23}/></span><div><strong>{isLoading || error ? "—" : value}</strong><span>{title}</span></div></div>)}</div>
+
+    <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_290px]">
+      <section className="relative flex min-h-[490px] flex-col overflow-hidden rounded-xl border border-border shadow-xl">
+        <MapContainer bounds={SOUTH_AFRICA_BOUNDS} maxBounds={SOUTH_AFRICA_BOUNDS} maxBoundsViscosity={1} minZoom={4.5} maxZoom={16} zoomControl={false} scrollWheelZoom className="threat-leaflet min-h-[490px] w-full flex-1" aria-label="Physical crime reports in South Africa">
+          {mode !== "standard" && <TileLayer attribution="Esri, HERE, Garmin, FAO, NOAA, USGS" url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}" keepBuffer={3}/>}
+          <TileLayer key={mode} attribution={mode === "standard" ? "Esri, Maxar, Earthstar Geographics" : '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'} url={tileUrl}/>
+          {mode === "standard" && <TileLayer attribution='Esri Reference Layer' url="https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}" opacity={0.9}/>}
+          <FocusSelected report={selected && filtered.some((report) => report.id === selected.id) ? selected : null}/>
+          <FitToReports reports={filtered} mode={mode} focusReport={selected ? focusReport : null}/>
+          <IncidentLayers reports={filtered} selectedId={selected?.id} onSelect={setSelected} mode={mode}/>
+          <MapActions/>
+        </MapContainer>
+        <div className="threat-legend"><strong>{mode === "hotspots" ? "Incident heat · severity" : mode === "operations" ? "Severity key" : "Map key"}</strong><hr/>{mode === "hotspots" ? <><div className="heat-legend-bar"/><div className="heat-legend-labels"><span>Low · green</span><span>Medium · yellow</span><span>High · red</span></div></> : <><div><i className="dot red"/>Critical severity</div><div><i className="dot amber"/>High / Medium</div><div><i className="dot green"/>Low severity</div></>}<hr/><div className="text-[10px] text-muted-foreground">Verified reports · approximate locations</div></div>
+        {!isLoading && !error && filtered.length === 0 && <div className="pointer-events-none absolute inset-x-0 top-1/2 z-[400] mx-auto w-fit -translate-y-1/2 rounded-lg border border-border bg-card px-4 py-3 text-sm text-card-foreground">{reports.length ? "No crime reports match these filters." : "No crime reports available yet."}</div>}
+      </section>
+
+      <aside className="threat-detail rounded-xl border border-border p-4">
+        <header className="flex items-center justify-between border-b border-border pb-3"><div><p className="threat-panel-kicker">Selected intelligence</p><h2 className="mt-1 flex items-center gap-2 text-lg font-bold"><ShieldAlert className="text-red-500"/>Incident context</h2></div>{selected && <button type="button" aria-label="Clear selected incident" onClick={() => setSelected(null)}><X size={19}/></button>}</header>
+        {active ? <div className="mt-4 space-y-4">
+          <section className="threat-selected-incident"><div className="flex items-start justify-between gap-3"><div><span className={`risk-pill ${active.severity.toLowerCase()}`}>{active.severity} severity</span><h3 className="mt-3 text-xl font-bold capitalize">{displayCategory(active.category)}</h3></div><span className="threat-verified-badge"><Check size={14}/>Verified</span></div>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">{active.description || "Verified physical crime report. Public map data shows the category, severity, time and approximate location; the reporter’s narrative is not included in this map view."}</p>
+            <div className="threat-incident-facts"><div><MapPin size={16}/><span><b>{active.city}</b><small>{active.province}, South Africa</small></span></div><div><Clock3 size={16}/><span><b>{ageLabel(active)}</b><small>{fullDateLabel(active.createdAt)}</small></span></div></div>
+            <p className="threat-coordinate-note">Approximate map point · {Number(active.latitude).toFixed(1)}, {Number(active.longitude).toFixed(1)}</p>
+          </section>
+
+          <section className="threat-context-card"><div className="flex items-start justify-between gap-2"><div><p className="threat-panel-kicker">Area activity</p><h3>{active.city} overview</h3></div><span className="threat-period-tag">{period === "24" ? "24h" : period === "168" ? "7d" : period === "720" ? "30d" : "All time"}</span></div>
+            <div className="threat-context-metrics"><div><strong>{activeCityReports.length}</strong><span>reports match filters</span></div><div><strong>{activeCityRiskCount}</strong><span>high / critical</span></div><div><strong>{activeCityCategories[0] ? displayCategory(activeCityCategories[0].name) : "—"}</strong><span>top category</span></div></div>
+            <div className="threat-severity-breakdown"><p className="threat-panel-kicker">Severity profile · selected area</p>{activeCityReports.length ? ["Critical", "High", "Medium", "Low"].map((level) => { const count = activeCityReports.filter((report) => report.severity === level).length; return <div className="threat-severity-line" key={level}><span>{level}</span><div><i className={`severity-fill ${level.toLowerCase()}`} style={{ width: `${Math.max(count ? 7 : 0, (count / Math.max(1, activeCityReports.length)) * 100)}%` }}/></div><b>{count}</b></div>; }) : <p className="mt-2 text-xs text-muted-foreground">No reports in this location match the current filters.</p>}</div>
+          </section>
+
+          {activeCityRecent.length > 1 && <section><p className="threat-panel-kicker mb-2">Related incidents · {active.city}</p><div className="threat-related-list">{activeCityRecent.filter((report) => report.id !== active.id).slice(0, 3).map((report) => <button type="button" key={report.id} onClick={() => setSelected(report)}><span className={`related-severity ${report.severity.toLowerCase()}`}/><span><b className="capitalize">{displayCategory(report.category)}</b><small>{ageLabel(report)} · {report.severity}</small></span><MapPin size={14}/></button>)}</div></section>}
+        </div> : <div className="threat-empty-context"><span><MapPinned size={24}/></span><h3>{isLoading ? "Loading area intelligence" : "No incident selected"}</h3><p>{isLoading ? "Verified reports and map context are being synchronized." : error ? getCrimeReportsErrorMessage(error) : "Adjust the filters or choose a verified incident from the feed to see its location, severity and area context."}</p></div>}
+      </aside>
+    </div>
+
+    <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+      <section className="threat-bottom rounded-xl border border-border"><header><h2>☷ &nbsp;Live Incident Feed</h2><span>{isLoading || error ? "—" : `${filtered.length} reports`}</span></header>{recent.length ? recent.map((report) => <button type="button" className="threat-row" key={report.id} onClick={() => setSelected(report)}><span className="text-primary"><AlertTriangle size={18}/></span><span className="min-w-0 flex-1 truncate text-left capitalize">{report.category} – {report.city}, {report.province}</span><time>{ageLabel(report)}</time><b className={`risk-pill ${report.severity.toLowerCase()}`}>{report.severity}</b></button>) : <p className="p-4 text-sm text-muted-foreground">{isLoading ? "Loading reports…" : error ? "Crime reports are unavailable." : reports.length ? "No incidents match these filters." : "No crime reports available yet."}</p>}</section>
+      <section className="threat-bottom rounded-xl border border-border"><header><h2>{mode === "hotspots" ? <><BarChart3 className="mr-2 inline" size={18}/>Incident Frequency</> : "▥ 24h Activity"}</h2><span>Verified crime reports</span></header>{mode === "hotspots" ? <div className="threat-frequency-chart">{categoryFrequencies.length ? categoryFrequencies.map(({ name, count }) => <div className="threat-frequency-item" key={name}><span>{name}</span><div><i style={{ width: `${Math.max(8, (count / highestFrequency) * 100)}%` }}/></div><b>{count}</b></div>) : <p className="text-sm text-muted-foreground">No verified incidents match these filters.</p>}</div> : <><div className="activity-line"><svg viewBox="0 0 720 120" preserveAspectRatio="none" role="img" aria-label="Verified crime reports by hour"><defs><linearGradient id="activityFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#15c8e8" stopOpacity=".35"/><stop offset="100%" stopColor="#15c8e8" stopOpacity=".02"/></linearGradient></defs>{[20,55,90].map((y) => <line key={y} x1="0" x2="720" y1={y} y2={y} stroke="hsl(var(--border))"/>)}<polygon points={`0,120 ${activityPoints.join(" ")} 720,120`} fill="url(#activityFill)"/><polyline points={activityPoints.join(" ")} fill="none" stroke="hsl(var(--primary))" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round"/>{activityPoints.map((point, index) => { const [x, y] = point.split(","); return <circle key={index} cx={x} cy={y} r="3.5" fill="hsl(var(--primary))"/>; })}</svg></div><div className="chart-hours"><span>24h ago</span><span>18h</span><span>12h</span><span>6h</span><span>Now</span></div></>}</section>
     </div>
   </div>;
 }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { firestoreApi } from "@/api/firestore";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import { demoAlerts } from "@/lib/demo-data";
+import CrimeReportManager from "@/components/crime/CrimeReportManager";
+import useCrimeReports from "@/hooks/useCrimeReports";
 
 const urgencyConfig = {
   info: { color: "bg-primary/10 text-primary border-primary/30", label: "Info" },
@@ -24,6 +26,7 @@ const urgencyConfig = {
 };
 
 export default function SafetyAlerts() {
+  const { reports: crimeReports, isLoading: isLoadingCrimeReports } = useCrimeReports();
   const [showDialog, setShowDialog] = useState(false);
   const [filter, setFilter] = useState("all");
   const [newAlert, setNewAlert] = useState({ title: "", description: "", category: "general", urgency: "warning", location: "" });
@@ -32,7 +35,6 @@ export default function SafetyAlerts() {
   const { data: alerts = [], isLoading } = useQuery({
     queryKey: ["safety-alerts"],
     queryFn: () => firestoreApi.safetyAlerts.list(50),
-    initialData: demoAlerts,
     refetchInterval: 1000 * 60 * 5,
     staleTime: 1000 * 60,
   });
@@ -53,8 +55,7 @@ export default function SafetyAlerts() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["safety-alerts"] }),
   });
 
-  const displayAlerts = alerts.length ? alerts : demoAlerts;
-  const filteredAlerts = filter === "all" ? displayAlerts : displayAlerts.filter(a => a.urgency === filter);
+  const filteredAlerts = filter === "all" ? alerts : alerts.filter(a => a.urgency === filter);
 
   return (
     <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-6">
@@ -67,27 +68,32 @@ export default function SafetyAlerts() {
             Safety <span className="text-primary">Alerts</span>
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Community-driven safety alerts and incident reports
+            Share urgent warnings and emerging safety threats with the community.
           </p>
         </div>
         <Dialog open={showDialog} onOpenChange={setShowDialog}>
           <DialogTrigger asChild>
             <Button className="bg-primary hover:bg-primary/90">
-              <Plus className="w-4 h-4 mr-2" /> Report Alert
+              <Plus className="w-4 h-4 mr-2" /> Report Safety Alert
             </Button>
           </DialogTrigger>
           <DialogContent className="max-h-[calc(100svh-2rem)] overflow-y-auto border-border bg-card sm:max-w-lg">
             <DialogHeader>
               <DialogTitle>Report Safety Alert</DialogTitle>
             </DialogHeader>
+            <p className="text-sm text-muted-foreground">Use this for a current warning or threat, such as a scam, road hazard, or suspicious activity. For a physical crime that should be reviewed and plotted on the map, use Report Crime Incident below.</p>
             <div className="space-y-4 mt-2">
               <Input
+                required
+                maxLength={160}
                 placeholder="Alert title"
                 value={newAlert.title}
                 onChange={(e) => setNewAlert({ ...newAlert, title: e.target.value })}
                 className="bg-background"
               />
               <Textarea
+                required
+                maxLength={3000}
                 placeholder="Describe the incident or threat..."
                 value={newAlert.description}
                 onChange={(e) => setNewAlert({ ...newAlert, description: e.target.value })}
@@ -117,6 +123,7 @@ export default function SafetyAlerts() {
                 </Select>
               </div>
               <Input
+                maxLength={160}
                 placeholder="Location (optional)"
                 value={newAlert.location}
                 onChange={(e) => setNewAlert({ ...newAlert, location: e.target.value })}
@@ -124,16 +131,24 @@ export default function SafetyAlerts() {
               />
               <Button
                 onClick={() => createMutation.mutate(newAlert)}
-                disabled={!newAlert.title || createMutation.isPending}
+                disabled={!newAlert.title.trim() || !newAlert.description.trim() || createMutation.isPending}
                 className="w-full bg-primary hover:bg-primary/90"
               >
                 {createMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
                 Submit Alert
               </Button>
+              {createMutation.isError && <p role="alert" className="text-sm text-destructive">The alert could not be saved. {createMutation.error?.message || "Check your connection and Firestore access, then try again."}</p>}
             </div>
           </DialogContent>
         </Dialog>
       </motion.div>
+
+      <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div><h2 className="font-semibold">Community crime reports</h2><p className="mt-1 text-sm text-muted-foreground">{isLoadingCrimeReports ? "Updating live incident data…" : `${crimeReports.filter((report) => report.verificationStatus === "Verified").length} verified incidents are shared with Crime Trends and the Threat Map.`}</p></div>
+        <div className="flex gap-2"><Button asChild variant="outline" size="sm"><Link to="/crime-trends">View trends</Link></Button><Button asChild variant="outline" size="sm"><Link to="/threat-map">Open threat map</Link></Button></div>
+      </section>
+      <CrimeReportManager />
+      {createMutation.isError && <p role="alert" className="rounded-lg border border-destructive/30 p-3 text-sm text-destructive">The alert could not be saved. {createMutation.error?.message || "Check your connection and Firestore access, then try again."}</p>}
 
       {/* Filters */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1">

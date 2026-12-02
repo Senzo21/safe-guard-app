@@ -1,14 +1,15 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { onAuthStateChanged, signOut } from "firebase/auth";
+import { getIdTokenResult, onIdTokenChanged, signOut } from "firebase/auth";
 import { auth } from "@/api/firebase";
 
 const AuthContext = createContext();
 
-const toSafeGuardUser = (firebaseUser) => firebaseUser && ({
+const toSafeGuardUser = (firebaseUser, claims = {}) => firebaseUser && ({
   id: firebaseUser.uid,
   full_name: firebaseUser.displayName || firebaseUser.email?.split("@")[0] || "SafeGuard user",
   email: firebaseUser.email,
-  role: "user",
+  role: claims.admin === true ? "admin" : "user",
+  isAdmin: claims.admin === true,
   emailVerified: firebaseUser.emailVerified,
 });
 
@@ -17,15 +18,25 @@ export const AuthProvider = ({ children }) => {
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
-      setUser(toSafeGuardUser(firebaseUser));
-      setIsLoadingAuth(false);
+    let active = true;
+    const unsubscribe = onIdTokenChanged(auth, async (firebaseUser) => {
+      try {
+        const token = firebaseUser ? await getIdTokenResult(firebaseUser) : null;
+        if (!active) return;
+        setUser(toSafeGuardUser(firebaseUser, token?.claims));
+        setIsLoadingAuth(false);
+      } catch {
+        if (!active) return;
+        setUser(toSafeGuardUser(firebaseUser));
+        setIsLoadingAuth(false);
+      }
     }, () => {
+      if (!active) return;
       setUser(null);
       setIsLoadingAuth(false);
     });
 
-    return unsubscribe;
+    return () => { active = false; unsubscribe(); };
   }, []);
 
   const logout = async () => {

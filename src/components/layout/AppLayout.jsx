@@ -1,11 +1,13 @@
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import { useState, useEffect } from "react";
 import Sidebar from "./Sidebar";
 import MobileNav from "./MobileNav";
 import { SidebarContext } from "./SidebarContext";
 import OfflineNotice from "@/components/NetworkStatus";
+import { CrimeReportsProvider } from "@/hooks/useCrimeReports";
 
 export default function AppLayout() {
+  const { pathname } = useLocation();
   const [collapsed, setCollapsed] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
 
@@ -30,7 +32,7 @@ export default function AppLayout() {
           }}
         >
           <OfflineNotice />
-          <Outlet />
+          <CrimeReportsProvider><div className={pathname === "/emergency" ? "" : "light-colorful-content"}><Outlet /></div></CrimeReportsProvider>
         </main>
       </div>
     </SidebarContext.Provider>

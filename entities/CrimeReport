@@ -1,0 +1,21 @@
+{
+  "name": "CrimeReport",
+  "type": "object",
+  "properties": {
+    "category": { "type": "string", "enum": ["assault", "burglary", "hijacking", "kidnapping", "robbery", "theft", "vandalism", "other"] },
+    "description": { "type": "string", "maxLength": 5000 },
+    "province": { "type": "string", "enum": ["Eastern Cape", "Free State", "Gauteng", "KwaZulu-Natal", "Limpopo", "Mpumalanga", "North West", "Northern Cape", "Western Cape"] },
+    "city": { "type": "string", "maxLength": 120 },
+    "suburbOrArea": { "type": "string", "maxLength": 120 },
+    "latitude": { "type": "number", "minimum": -35.3, "maximum": -22 },
+    "longitude": { "type": "number", "minimum": 16, "maximum": 33.5 },
+    "severity": { "type": "string", "enum": ["Low", "Medium", "High", "Critical"] },
+    "verificationStatus": { "type": "string", "enum": ["Pending", "Verified", "Rejected"] },
+    "reportSource": { "type": "string", "enum": ["Community", "Official", "External"] },
+    "ownerUid": { "type": "string" },
+    "reviewedBy": { "type": "string" },
+    "createdAt": { "type": "timestamp" },
+    "updatedAt": { "type": "timestamp" }
+  },
+  "required": ["category", "description", "province", "city", "suburbOrArea", "latitude", "longitude", "severity", "verificationStatus", "reportSource", "createdAt", "updatedAt"]
+}

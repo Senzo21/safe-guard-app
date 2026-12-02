@@ -107,6 +107,195 @@
   font-family: var(--font-body);
 }
 
+/* Brighter light-mode accents for the main app, with Emergency intentionally
+   retaining its existing, high-contrast palette. */
+html:not(.dark) .light-colorful-content {
+  --background: 210 38% 97%;
+  --foreground: 218 34% 16%;
+  --card: 0 0% 100%;
+  --card-foreground: 218 34% 16%;
+  --primary: 201 92% 38%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 208 70% 94%;
+  --secondary-foreground: 214 48% 24%;
+  --muted: 213 35% 94%;
+  --muted-foreground: 216 18% 38%;
+  --accent: 265 65% 53%;
+  --accent-foreground: 0 0% 100%;
+  --border: 213 27% 82%;
+  --input: 213 27% 79%;
+  --ring: 201 92% 38%;
+  --chart-1: 201 92% 38%;
+  --chart-2: 151 62% 35%;
+  --chart-3: 265 65% 53%;
+  --chart-4: 35 89% 47%;
+  --chart-5: 350 72% 51%;
+  --success: 151 62% 35%;
+  --warning: 35 89% 42%;
+  --destructive: 350 72% 48%;
+  color: hsl(var(--foreground));
+  background-color: hsl(var(--background));
+}
+
+html:not(.dark) .light-colorful-content .bg-card {
+  box-shadow: 0 7px 20px hsl(213 45% 35% / .07), 0 1px 0 hsl(0 0% 100% / .8) inset;
+}
+
+/* Threat map uses the same app theme tokens as every other protected page. */
+.threat-dashboard {
+  color: hsl(var(--foreground));
+  --threat-panel: hsl(var(--card));
+  --threat-border: hsl(var(--border));
+}
+.threat-dashboard.mode-hotspots {
+  --background: 222 42% 7%;
+  --foreground: 210 35% 96%;
+  --card: 221 36% 10%;
+  --card-foreground: 210 35% 96%;
+  --popover: 221 36% 10%;
+  --popover-foreground: 210 35% 96%;
+  --primary: 188 95% 54%;
+  --primary-foreground: 222 42% 7%;
+  --secondary: 220 29% 17%;
+  --secondary-foreground: 210 35% 93%;
+  --muted: 220 29% 17%;
+  --muted-foreground: 214 20% 69%;
+  --border: 217 26% 23%;
+  --input: 217 26% 23%;
+  --ring: 188 95% 54%;
+  --threat-panel: hsl(221 36% 10%);
+  --threat-border: hsl(217 26% 23%);
+}
+.threat-page-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:20px; padding:4px 2px 2px; }
+.threat-page-heading h1 { margin-top:5px; font-size:clamp(26px,3vw,36px); font-weight:800; letter-spacing:-.035em; line-height:1.1; }
+.threat-page-heading h1 span { color:hsl(var(--primary)); }
+.threat-page-subtitle { max-width:720px; margin-top:7px; color:hsl(var(--muted-foreground)); font-size:13px; line-height:1.6; }
+.threat-eyebrow { display:flex; align-items:center; gap:8px; color:hsl(var(--success)); font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+.threat-live-dot { width:8px; height:8px; border-radius:50%; background:hsl(var(--success)); box-shadow:0 0 0 4px hsl(var(--success) / .14); }
+.threat-page-period { display:grid; min-width:180px; gap:3px; border:1px solid hsl(var(--border)); border-radius:12px; background:hsl(var(--card)); padding:11px 14px; }
+.threat-page-period span,.threat-page-period small { color:hsl(var(--muted-foreground)); font-size:10px; }
+.threat-page-period strong { font-size:13px; }
+.threat-panel-kicker { color:hsl(var(--muted-foreground)); font-size:10px; font-weight:750; letter-spacing:.09em; text-transform:uppercase; }
+.threat-selected-incident { border:1px solid hsl(var(--border)); border-radius:12px; background:hsl(var(--background) / .55); padding:13px; }
+.threat-verified-badge { display:inline-flex; align-items:center; gap:4px; color:hsl(var(--success)); font-size:10px; font-weight:700; }
+.threat-incident-facts { display:grid; gap:10px; margin-top:14px; }
+.threat-incident-facts>div { display:flex; align-items:flex-start; gap:9px; color:hsl(var(--primary)); }
+.threat-incident-facts>div span { display:grid; gap:2px; color:hsl(var(--foreground)); font-size:12px; }
+.threat-incident-facts small { color:hsl(var(--muted-foreground)); font-size:10px; }
+.threat-coordinate-note { margin:10px 0 0 25px; color:hsl(var(--muted-foreground)); font-size:10px; }
+.threat-context-card { border:1px solid hsl(var(--border)); border-radius:12px; background:hsl(var(--card)); padding:13px; }
+.threat-context-card h3 { margin-top:3px; font-size:15px; font-weight:750; }
+.threat-period-tag { border-radius:999px; background:hsl(var(--primary) / .12); padding:4px 8px; color:hsl(var(--primary)); font-size:10px; font-weight:700; }
+.threat-context-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:14px; }
+.threat-context-metrics>div { min-width:0; display:grid; gap:3px; border-radius:9px; background:hsl(var(--secondary) / .68); padding:8px; }
+.threat-context-metrics strong { overflow:hidden; font-size:18px; line-height:1.1; text-overflow:ellipsis; white-space:nowrap; }
+.threat-context-metrics>div:last-child strong { font-size:12px; text-transform:capitalize; }
+.threat-context-metrics span { color:hsl(var(--muted-foreground)); font-size:9px; line-height:1.3; }
+.threat-severity-breakdown { display:grid; gap:7px; margin-top:14px; }
+.threat-severity-line { display:grid; grid-template-columns:55px minmax(35px,1fr) 20px; align-items:center; gap:8px; color:hsl(var(--muted-foreground)); font-size:10px; }
+.threat-severity-line>div { height:6px; overflow:hidden; border-radius:999px; background:hsl(var(--secondary)); }
+.severity-fill { display:block; height:100%; border-radius:inherit; background:#f59e0b; }
+.severity-fill.critical { background:#ef4444; }.severity-fill.high { background:#f97316; }.severity-fill.medium { background:#eab308; }.severity-fill.low { background:#22c55e; }
+.threat-severity-line b { text-align:right; color:hsl(var(--foreground)); }
+.threat-related-list { display:grid; gap:6px; }
+.threat-related-list button { display:flex; align-items:center; gap:9px; width:100%; border:1px solid hsl(var(--border)); border-radius:9px; background:hsl(var(--background) / .55); padding:8px; text-align:left; }
+.threat-related-list button>span:nth-child(2) { display:grid; flex:1; gap:2px; font-size:11px; }
+.threat-related-list small { color:hsl(var(--muted-foreground)); font-size:9px; }
+.threat-related-list button>svg { color:hsl(var(--primary)); }
+.related-severity { width:8px; height:8px; flex:0 0 8px; border-radius:50%; background:#eab308; }
+.related-severity.critical { background:#ef4444; }.related-severity.high { background:#f97316; }.related-severity.low { background:#22c55e; }
+.threat-empty-context { display:grid; justify-items:center; padding:42px 12px; text-align:center; }
+.threat-empty-context>span { display:grid; width:48px; height:48px; place-items:center; border-radius:14px; background:hsl(var(--primary) / .12); color:hsl(var(--primary)); }
+.threat-empty-context h3 { margin-top:14px; font-size:14px; font-weight:700; }
+.threat-empty-context p { max-width:220px; margin-top:6px; color:hsl(var(--muted-foreground)); font-size:11px; line-height:1.55; }
+.threat-mode-switch { border:1px solid hsl(var(--border)); border-radius:14px; background:hsl(var(--card)); padding:12px 14px; }
+.threat-mode-heading { display:flex; align-items:center; justify-content:space-between; gap:14px; }
+.threat-mode-heading h2 { font-size:14px; font-weight:700; }
+.threat-mode-heading p { margin-top:2px; font-size:12px; color:hsl(var(--muted-foreground)); }
+.threat-mode-options, .threat-severity-filters { display:flex; flex-wrap:wrap; gap:6px; }
+.threat-mode-options button, .threat-severity-filters button { display:inline-flex; min-height:36px; align-items:center; justify-content:center; gap:7px; border:1px solid hsl(var(--border)); border-radius:9px; padding:0 11px; color:hsl(var(--muted-foreground)); font-size:12px; font-weight:600; transition:background-color 140ms ease,color 140ms ease,border-color 140ms ease; }
+.threat-mode-options button[aria-pressed="true"], .threat-severity-filters button[aria-pressed="true"] { border-color:hsl(var(--primary)); background:hsl(var(--primary)); color:hsl(var(--primary-foreground)); }
+.threat-severity-filters { margin-top:10px; padding-top:10px; border-top:1px solid hsl(var(--border)); }
+.threat-frequency-chart { display:grid; gap:10px; padding:15px; }
+.threat-frequency-item { display:grid; grid-template-columns:90px minmax(50px,1fr) 28px; align-items:center; gap:10px; font-size:12px; text-transform:capitalize; }
+.threat-frequency-item>div { height:10px; overflow:hidden; border-radius:999px; background:hsl(var(--secondary)); }
+.threat-frequency-item i { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#0ea5e9,#fb923c,#ef4444); }
+.threat-frequency-item b { text-align:right; color:hsl(var(--foreground)); }
+.threat-control {
+  min-height: 44px;
+  border: 1px solid var(--threat-border);
+  border-radius: 13px;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+.threat-map-actions { border: 1px solid hsl(var(--border)); background: hsl(var(--card) / .96); color: hsl(var(--foreground)); }
+.threat-control input, .threat-control select { min-width: 0; width: 100%; appearance: none; outline: none; background: transparent; color: hsl(var(--foreground)); font-size: 14px; }
+.threat-control input::placeholder { color: hsl(var(--muted-foreground)); }
+.threat-control select option { background: hsl(var(--card)); color: hsl(var(--foreground)); }
+.threat-stat { display:flex; align-items:center; gap:12px; min-height:78px; padding:12px 14px; border:1px solid var(--threat-border); border-radius:13px; background: hsl(var(--card)); }
+.threat-stat-icon { display:grid; place-items:center; width:38px; height:38px; border-radius:12px; background:rgba(255,255,255,.09); }
+.threat-stat strong { display:block; font-size:25px; line-height:1.1; color:hsl(var(--foreground)); }
+.threat-stat span:not(.threat-stat-icon) { display:block; margin-top:3px; color:hsl(var(--muted-foreground)); font-size:12px; }
+.threat-stat.cyan { color:#20d7f4; }.threat-stat.red { color:#ff4c43; }.threat-stat.green { color:#20d278; }.threat-stat.amber { color:#ff9d1a; }
+.threat-leaflet { background:#dbe7ef; }
+.threat-leaflet .leaflet-tile-pane { filter:none; }
+.threat-leaflet .leaflet-control-attribution { background:rgba(5,15,28,.72); color:#b7c8e1; }
+.threat-leaflet .leaflet-control-attribution a { color:#50d6ee; }
+.mode-hotspots .threat-leaflet .leaflet-tile-pane { filter:saturate(.7) contrast(1.08) brightness(.78); }
+.mode-hotspots .threat-leaflet .leaflet-control-attribution { background:rgba(5,15,28,.82); color:#d2deed; }
+.mode-hotspots .threat-leaflet .leaflet-control-attribution a { color:#58d9f1; }
+.mode-operations .threat-leaflet .leaflet-tile-pane { filter:none; }
+.mode-operations .threat-leaflet .leaflet-control-attribution { background:rgba(255,255,255,.88); color:#334155; }
+.mode-operations .threat-leaflet .leaflet-control-attribution a { color:#0369a1; }
+.threat-marker { filter:drop-shadow(0 0 5px rgba(255,255,255,.6)); cursor:pointer; }
+.threat-ops-halo { filter:blur(5px) drop-shadow(0 0 12px currentColor); }
+.threat-heat { filter:blur(11px); stroke-opacity:.12; }
+.threat-heat-low { filter:blur(10px) drop-shadow(0 0 12px rgba(37,211,102,.42)); }
+.threat-heat-medium { filter:blur(12px) drop-shadow(0 0 14px rgba(255,195,38,.5)); }
+.threat-heat-high { filter:blur(14px) drop-shadow(0 0 18px rgba(255,139,10,.62)); }
+.threat-heat-critical { filter:blur(16px) drop-shadow(0 0 22px rgba(255,57,57,.72)); }
+.threat-heat-hotspot { stroke-opacity:0; mix-blend-mode:screen; }
+.threat-heat-hotspot.threat-heat-low { filter:blur(22px) drop-shadow(0 0 28px rgba(37,211,102,.75)); }
+.threat-heat-hotspot.threat-heat-medium { filter:blur(24px) drop-shadow(0 0 32px rgba(255,195,38,.82)); }
+.threat-heat-hotspot.threat-heat-high { filter:blur(26px) drop-shadow(0 0 36px rgba(255,139,10,.9)); }
+.threat-heat-hotspot.threat-heat-critical { filter:blur(28px) drop-shadow(0 0 42px rgba(255,57,57,.95)); }
+.hotspot-heat-icon { background:transparent; border:0; }
+.hotspot-heat-blob { display:block; width:var(--heat-size); height:var(--heat-size); border-radius:50%; opacity:.86; mix-blend-mode:screen; }
+.hotspot-heat-low { background:radial-gradient(circle,rgba(74,222,128,.68) 0%,rgba(34,197,94,.55) 24%,rgba(34,197,94,.3) 48%,rgba(34,197,94,.1) 68%,transparent 80%); }
+.hotspot-heat-medium { background:radial-gradient(circle,rgba(254,240,138,.76) 0%,rgba(250,204,21,.68) 24%,rgba(234,179,8,.38) 48%,rgba(234,179,8,.12) 68%,transparent 80%); }
+.hotspot-heat-high { background:radial-gradient(circle,rgba(252,165,165,.78) 0%,rgba(239,68,68,.7) 24%,rgba(220,38,38,.42) 48%,rgba(220,38,38,.14) 68%,transparent 80%); }
+.hotspot-heat-critical { background:radial-gradient(circle,rgba(254,202,202,.84) 0%,rgba(239,68,68,.78) 24%,rgba(185,28,28,.5) 48%,rgba(185,28,28,.16) 68%,transparent 80%); filter:drop-shadow(0 0 10px rgba(239,68,68,.38)); }
+.crime-cluster-icon { display:grid; place-items:center; border:0; background:transparent; }
+.crime-cluster-icon span { display:grid; width:42px; height:42px; place-items:center; border:2px solid #ff9f0a; border-radius:50%; background:radial-gradient(circle at 35% 30%,rgba(255,112,34,.95),rgba(157,39,26,.95)); color:#fff; font-size:14px; font-weight:800; box-shadow:0 0 0 6px rgba(255,129,29,.2),0 0 24px rgba(255,74,30,.75),inset 0 1px 5px rgba(255,255,255,.42); transition:transform 140ms ease,box-shadow 140ms ease; }
+.crime-cluster-icon:hover span { transform:scale(1.12); box-shadow:0 0 0 8px rgba(255,129,29,.24),0 0 30px rgba(255,74,30,.9),inset 0 1px 5px rgba(255,255,255,.48); }
+.crime-cluster-critical span { border-color:#ff4d4d; background:radial-gradient(circle at 35% 30%,#ff5c42,#981c30); box-shadow:0 0 0 6px rgba(255,57,57,.2),0 0 25px rgba(255,45,45,.8),inset 0 1px 5px rgba(255,255,255,.42); }
+.crime-cluster-high span { border-color:#ff8b22; }
+.crime-cluster-medium span { border-color:#ffc326; background:radial-gradient(circle at 35% 30%,#ffbd39,#a45312); }
+.crime-cluster-low span { border-color:#25d366; background:radial-gradient(circle at 35% 30%,#35dd8a,#08764b); }
+.crime-cluster-key { display:inline-grid; width:20px; height:20px; place-items:center; border:1px solid #ff9f0a; border-radius:50%; background:#a83c23; color:#fff; font-size:9px; font-weight:800; }
+.threat-detail { min-height:420px; background:var(--threat-panel); border-color:var(--threat-border)!important; }
+.threat-detail h2 { color:hsl(var(--foreground)); }.threat-detail button { color:hsl(var(--muted-foreground)); }
+.risk-pill { display:inline-flex; align-items:center; border:1px solid transparent; border-radius:999px; padding:4px 10px; font-size:11px; font-weight:700; text-transform:capitalize; white-space:nowrap; }
+.risk-pill.critical,.risk-pill.high { border-color:rgba(255,75,67,.25); background:#a8232a; color:white; }
+.risk-pill.medium { border-color:rgba(255,174,22,.25); background:#a56607; color:white; }
+.risk-pill.low { border-color:rgba(39,207,111,.2); background:#13844a; color:white; }
+.threat-bottom { overflow:hidden; background:var(--threat-panel); border-color:var(--threat-border)!important; }
+.threat-bottom header { display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--threat-border); padding:12px 15px; font-weight:700; }
+.threat-bottom header span { color:hsl(var(--primary)); font-size:12px; }
+.threat-row { display:flex; width:100%; align-items:center; gap:10px; padding:10px 14px; border-bottom:1px solid var(--threat-border); font-size:13px; color:hsl(var(--foreground)); }
+.threat-row:hover { background:hsl(var(--secondary)); }.threat-row time { white-space:nowrap; color:hsl(var(--muted-foreground)); font-size:12px; }
+.activity-line { height:125px; padding:9px 15px 0; }.activity-line svg { width:100%; height:100%; overflow:visible; }
+.chart-hours { display:flex; justify-content:space-between; padding:5px 15px 12px; color:hsl(var(--muted-foreground)); font-size:11px; }
+.threat-legend { position:absolute; z-index:400; top:14px; left:14px; display:grid; gap:7px; border:1px solid hsl(var(--border)); border-radius:10px; background:hsl(var(--card) / .94); color:hsl(var(--foreground)); padding:11px 13px; font-size:12px; box-shadow:0 8px 24px hsl(220 25% 10% / .2); }
+.threat-legend>div { display:flex; align-items:center; gap:8px; }.threat-legend hr { width:100%; border:0; border-top:1px solid hsl(var(--border)); }
+.threat-legend>strong { font-size:11px; letter-spacing:.06em; text-transform:uppercase; }
+.heat-legend-bar { height:10px; border-radius:999px; background:linear-gradient(90deg,#22c55e 0%,#4ade80 24%,#facc15 50%,#fb923c 74%,#ef4444 100%); box-shadow:0 0 14px rgba(250,204,21,.24); }
+.heat-legend-labels { display:flex!important; justify-content:space-between; gap:10px!important; color:hsl(var(--muted-foreground)); font-size:9px; }
+.dot { width:11px; height:11px; border-radius:50%; }.dot.red { background:#ff3939; }.dot.amber { background:#ff9f0a; }.dot.green { background:#25d366; }.heat-key { width:12px; height:24px; border-radius:4px; background:linear-gradient(#f22,#ffb000,#26d354); box-shadow:0 0 12px #ff4a1788; }
+@media (max-width: 640px) { .threat-detail { min-height:0; }.threat-row { gap:6px; padding:9px 10px; font-size:11px; }.threat-row time { font-size:10px; } }
+@media (max-width: 760px) { .threat-mode-heading { align-items:stretch; flex-direction:column; }.threat-mode-options button { flex:1; padding:0 8px; }.threat-mode-options button span { font-size:11px; } }
+@media (max-width: 760px) { .threat-page-heading { align-items:stretch; flex-direction:column; }.threat-page-period { min-width:0; }.threat-detail { min-height:0; } }
+
 .leaflet-popup-content-wrapper,
 .leaflet-popup-tip {
   background: hsl(var(--popover));
